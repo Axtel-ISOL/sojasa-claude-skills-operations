@@ -1,0 +1,6 @@
+{
+  "name": "sojasa-soporte",
+  "description": "Soporte del proyecto Sojasa (Centro de la Columna Vertebral): contexto y repos, flujo de tickets, diagnóstico, Zoom AI Studio, despliegue, entregables al cliente y borradores en Outlook.",
+  "version": "1.0.0",
+  "author": { "name": "Martin De La Torre Vázquez" }
+}

@@ -1,0 +1,125 @@
+# Kit de soporte Sojasa: skills y documentación
+
+Todo lo necesario para que cualquier agente (Claude Code en otra computadora, otra cuenta de Claude, o una persona)
+atienda los tickets del proyecto **Sojasa / Centro de la Columna Vertebral** igual que se viene haciendo con Martin:
+- cómo llegan los tickets y cómo se resuelven;
+- qué hace cada repo;
+- cómo se diagnostica y se despliega;
+- cómo se redactan los mensajes al cliente;
+- cómo se dejan los correos como borradores en Outlook.
+
+Creado el 06/10/2026 a partir de las sesiones de trabajo de agosto a octubre de 2026.
+
+## Contenido
+
+```
+sojasa-claude-skills/
+├── README.md                     este archivo
+├── CLAUDE.md                     cómo mantener el kit (para quien lo edite con Claude Code)
+├── docs/                         documentación (fuente de verdad)
+│   ├── 01-proyecto-y-cliente.md  cliente, sucursales, contactos, arquitectura, reglas de negocio, glosario
+│   ├── 02-repos.md               los repos, ramas, despliegue y accesos
+│   ├── repos/                    un documento por repo (db_sojasa, sojasa-zcc, dashboard, campañas, agendador)
+│   ├── 03-forma-de-trabajo.md    cómo llegan los tickets, frases de Martin, ciclo de un ticket, quién hace qué
+│   ├── 04-entregables.md         los 4 mensajes al cliente: formato, reglas y ejemplo
+│   ├── 05-diagnostico.md         Zoom (archivos y API), logs de Azure, endpoints de lectura, trampas
+│   ├── 06-zoom-ai-studio.md      editar, exportar e importar skills de los agentes virtuales
+│   ├── 07-despliegue.md          cómo llega cada repo a producción y cómo se verifica
+│   ├── 08-reglas.md              lo que nunca se hace y lo que siempre se hace
+│   └── 09-historial-y-pendientes.md   tickets atendidos y pendientes abiertos
+├── plugins/sojasa-soporte/       plugin de Claude Code con las skills
+│   ├── .claude-plugin/plugin.json
+│   └── skills/<skill>/SKILL.md (+ scripts/ y references/)
+├── .claude-plugin/marketplace.json   marketplace local "sojasa" (para instalar como plugin)
+└── scripts/
+    ├── instalar.sh               instala las skills en ~/.claude/skills o en un repo
+    ├── empaquetar.sh             genera zips en dist/ (otra cuenta, Claude.ai, compartir)
+    └── sincronizar_referencias.sh  copia docs/ a references/ de cada skill
+```
+
+## Skills
+
+| Skill | Cuándo se usa |
+|---|---|
+| `sojasa-contexto` | Al empezar cualquier trabajo del proyecto: cliente, repos, reglas |
+| `sojasa-resolver-ticket` | Martin pega un ticket ("vamos con el siguiente reporte"): flujo completo de principio a fin |
+| `sojasa-diagnostico` | Reconstruir qué hizo el bot o la API: transcript/tracing, API de Zoom, logs de Azure, endpoints de lectura |
+| `sojasa-zoom-ai-studio` | Cambiar instrucciones o herramientas de un agente de Zoom y sincronizar `sojasa-zcc` |
+| `sojasa-despliegue` | Preparar la entrega (GitHub vs Zoom), comandos de git y verificación en producción |
+| `sojasa-entregables` | Redactar Correo, Comunicación con cliente, Log técnico y Validación y Cierre |
+| `sojasa-correos-outlook` | Crear los correos como **borradores** en Outlook con "Plantilla SOJASA" (nunca enviarlos) |
+
+Cada skill funciona sola: trae sus `references/` (copias de `docs/`) y sus scripts.
+
+## Instalación
+
+### Claude Code en otra computadora
+
+1. Copiar esta carpeta a `~/Developer/axtel/axte-v2/sojasa-claude-skills` (o clonarla si se versiona en git).
+2. Instalar las skills:
+   - **Opción A (recomendada):**
+     ```bash
+     ./scripts/instalar.sh
+     ```
+     Las copia a `~/.claude/skills/` y quedan disponibles en todas tus sesiones. Con `--link` se usan enlaces y se
+     actualizan solas al editar el kit. Con `--proyecto <ruta del repo>` se instalan solo en ese repo.
+   - **Opción B (como plugin):**
+     ```bash
+     claude plugin marketplace add ~/Developer/axtel/axte-v2/sojasa-claude-skills
+     ```
+     ```bash
+     claude plugin install sojasa-soporte@sojasa
+     ```
+     Si el kit se sube a un repo privado de GitHub, se agrega con `claude plugin marketplace add <org>/<repo>` y se
+     actualiza con `claude plugin update sojasa-soporte@sojasa`.
+3. Abrir una sesión nueva de Claude Code: las skills aparecen al escribir `/` (p. ej. `/sojasa-resolver-ticket`) y
+   Claude también las usa solo cuando el tema coincide.
+
+**Lo que necesita la máquina** (detalle en `docs/02-repos.md`):
+- los 5 repos clonados en `~/Developer/axtel/axte-v2/`;
+- `gh` y `az` con sesión iniciada (suscripción COLABORACION-DESARROLLOS-PROD-01-ALESTRA-AI);
+- Python 3.11, y Node 22 + pnpm;
+- navegador con sesión en Zoom (subcuenta SOJASA MEXICO SC) y en Outlook.
+
+### Otra cuenta de Claude (Claude.ai) o para compartir
+
+```bash
+./scripts/empaquetar.sh
+```
+
+Genera en `dist/`:
+- `dist/skills/<skill>.zip`: cada skill por separado, para subirla en la sección de Skills de la configuración.
+- `dist/sojasa-soporte-plugin.zip`: el plugin completo, si la cuenta admite subir plugins.
+- `dist/sojasa-claude-skills.zip`: el kit entero, para llevarlo a otra computadora.
+
+En Claude.ai no hay acceso a la terminal ni al navegador de Martin. Ahí las skills sirven sobre todo para redactar
+entregables, revisar transcripts y explicar el sistema. Diagnosticar y desplegar requiere Claude Code con los repos y
+los accesos.
+
+### Otro agente (no Claude)
+
+Todo es markdown. Leer en este orden:
+1. `docs/08-reglas.md`;
+2. `docs/03-forma-de-trabajo.md`;
+3. `docs/01-proyecto-y-cliente.md`;
+4. lo demás según la tarea.
+
+Los `SKILL.md` son las recetas paso a paso.
+
+## Mantenimiento
+
+- **La fuente de verdad es `docs/`:**
+  1. editar ahí;
+  2. correr `./scripts/sincronizar_referencias.sh`, que actualiza los `references/` de cada skill;
+  3. si se instaló por copia, reinstalar.
+- **Al cerrar un ticket**, agregarlo a `docs/09-historial-y-pendientes.md`. Al aprender una regla o técnica nueva,
+  agregarla al documento que corresponda.
+- **Versionarlo en git** (p. ej. un repo privado en Axtel-ISOL) permite llevarlo a otras computadoras e instalarlo
+  como plugin desde GitHub.
+
+## Qué NO contiene
+
+- **Secretos:** ni contraseñas, tokens o client secrets; solo nombres de variables y cómo leerlas sin imprimirlas.
+- **Datos de pacientes.**
+- **Sí contiene** nombres de recursos de Azure, hosts, IDs de engagement de tickets y contactos del cliente, que hacen
+  falta para trabajar. Trátalo como material interno.
