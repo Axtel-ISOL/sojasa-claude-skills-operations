@@ -14,6 +14,7 @@ sojasa-diagnostico: 05-diagnostico.md 02-repos.md repos/
 sojasa-zoom-ai-studio: 06-zoom-ai-studio.md
 sojasa-despliegue: 07-despliegue.md 02-repos.md repos/
 sojasa-entregables: 04-entregables.md
+sojasa-documentar-tickets: 10-service-manager.md 08-reglas.md
 "
 
 copiar_md() {  # copiar_md <origen relativo a docs> <destino>

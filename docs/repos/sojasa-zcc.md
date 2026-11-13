@@ -73,6 +73,9 @@ Skills comunes en los de chat/WhatsApp:
 - **`whatsapp/WHATSAPP-RECP-{PUE,GDL,QRO,MIX,SAT,MTY}`:** 2 widgets, `Start` → `Route_to` (EnQueue) **directo a la
   cola de recepción**, sin bot. El número de recepción de cada sucursal llega directo a un humano (relevante para el
   reporte SD0005715495; `flows/info.md` dice otra cosa y está mal).
+- **`whatsapp/CHAT-AGENT-WHATSAPP-ALL`:** números generales (+52 1 33 4737 5488/5489), sin sede. Desde la v24 (15/10/2026),
+  cuando el bot transfiere pregunta la sucursal (1–6) y enruta a `QUEUE_MSG_RECP_<SEDE>`; si no contesta o no se
+  entiende, a `QUEUE_GENERAL`.
 - **`video/Video Consulta`:** valida el teléfono con `GET /video-consulta/phone/{tel}/exists` y encola en video.
 - **`studioType`:** 0 voz, 1 chat web, 4 video, 12 Facebook, 13 WhatsApp, 14 Instagram.
 

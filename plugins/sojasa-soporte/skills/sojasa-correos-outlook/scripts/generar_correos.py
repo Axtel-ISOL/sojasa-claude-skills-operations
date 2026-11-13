@@ -32,7 +32,7 @@ Reglas que aplica:
     al cliente (se quitan del asunto y se avisa si aparecen en el cuerpo).
   * Si el texto viene cortado ("Quedo al pendiente d") o le falta
     "Saludos cordiales,", lo completa y lo reporta como aviso.
-  * Avisa (no corrige) frases a revisar: saludo sin nombre, "siguiente
+  * Avisa (no corrige) frases a revisar: "siguiente
     despliegue" (¿ya está en producción?), cuerpos idénticos entre correos,
     otro SD en el asunto.
 """
@@ -201,8 +201,6 @@ def procesar(bloque):
     texto = "\n".join(cuerpo)
     if not cuerpo[0].startswith("Buen día"):
         avisos.append("El cuerpo no empieza con 'Buen día …'.")
-    elif cuerpo[0].strip() == "Buen día,":
-        avisos.append("Saludo sin nombre ('Buen día,'): agregar el nombre de quien reportó si se conoce.")
     if RE_INTERNO.search(texto):
         avisos.append("¡El cuerpo menciona un ID interno RF/IM! Quitarlo antes de crear el borrador.")
     if re.search(r"(siguiente|pr[oó]ximo) despliegue|sale a producci[oó]n|saldr[aá] a producci[oó]n", texto, re.I):

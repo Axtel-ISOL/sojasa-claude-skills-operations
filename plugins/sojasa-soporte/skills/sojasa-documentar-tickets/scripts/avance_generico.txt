@@ -1,0 +1,14 @@
+*** Situación actual ***
+Seguimos trabajando en la revisión y resolución de su reporte; el caso continúa en atención por nuestro equipo.
+*** Próximos pasos ***
+En el transcurso del día les informaremos por este medio cualquier novedad. Agradecemos su paciencia y comprensión.
+*** Fecha o tiempo estimado de solución ***
+Fecha: {{FECHA_SOLUCION}}
+
+*** Fecha o tiempo compromiso de siguiente avance al cliente ***
+Fecha: {{FECHA_PROX}}
+
+*** Nombre de la persona contactada ***
+{{NOMBRE}}
+{{CORREO}}
+___________________________________________________________________________

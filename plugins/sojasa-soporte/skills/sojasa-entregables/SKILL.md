@@ -12,7 +12,7 @@ Formato completo, correcciones históricas de Martin y un ejemplo real en `refer
 1. **Correo al cliente**:
    - **Encabezado:** `Para: Nombre — buzón` y
      `Asunto: Respuesta a reporte — <título> (ID <engagement>)`, o "Respuesta a solicitud — …" / "Reporte — …".
-   - **Arranque:** "Buen día <nombre>," y "Concluimos el análisis del caso que nos reportó. Le comparto el resultado."
+   - **Arranque:** "Buen día <nombre>," (solo si la Descripción trae el nombre; si no, "Buen día,") y "Concluimos el análisis del caso que nos reportó. Le comparto el resultado."
    - **Párrafos con etiqueta inicial:** "Lo que ocurrió.", "La causa.", "Corrección aplicada.",
      "Lo que necesitamos de ustedes.", "Recomendación.". Viñetas con `* `.
    - **Cierre:** disculpa opcional, "Quedo al pendiente de cualquier duda.", "Saludos cordiales,".
@@ -44,3 +44,6 @@ Formato completo, correcciones históricas de Martin y un ejemplo real en `refer
 - **Acuse o avance** ("como si ya estuviéramos revisando"):
   - el avance va en máximo 3 renglones con los campos del PM;
   - los Comentarios de Cierre son muy cortos (los ve el cliente).
+- **Avance al Cliente (Service Manager):** se escribe antes de solucionar cada ticket, con el formato de
+  `references/04-entregables.md` ("*** Situación actual ***", "*** Próximos pasos ***", fechas de solución y del
+  siguiente avance, y el nombre y correo del contacto de la descripción). Martin lo revisa antes de guardar.

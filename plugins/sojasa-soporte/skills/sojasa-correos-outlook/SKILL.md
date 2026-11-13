@@ -10,7 +10,14 @@ y pide que los deje en **Borradores** de su Outlook. Él los revisa y **programa
 
 ## Reglas que no se rompen
 
-- **NUNCA enviar.** No hacer clic en "Send"/"Enviar" (está junto al asunto). No presionar Ctrl/Cmd+Enter.
+- **Enviar solo cuando Martin lo pida expresamente** (20/10/2026: "envíalos"). Si no lo dijo, los correos se quedan en Borradores.
+- **Etiqueta de confidencialidad: "Externos".** Outlook exige una etiqueta al enviar (Confidencial TOP, Confidencial,
+  Interna, Pública, Externos); como el correo va a un cliente externo, Martin pidió **Externos**, nunca Confidencial.
+  Se aplica desde el botón "Apply a sensitivity tag" de la barra del compose antes de pulsar Enviar (el cuadro que sale
+  al enviar sin etiqueta no responde al Enter ni al clic por script).
+
+- **Al crear borradores, NUNCA enviar** (el envío es aparte y solo a petición; ver "Enviar los borradores").
+  No hacer clic en "Send"/"Enviar" (está junto al asunto). No presionar Ctrl/Cmd+Enter.
   Todo se hace con los helpers de JavaScript (`scripts/outlook_helpers.js`), que nunca tocan ese botón.
 - **No poner destinatarios.** La plantilla ya trae Para (sist.mex@…) y los 7 CC.
 - **El asunto lleva el ID SD del cliente.** Los IDs que empiezan con **RF** o **IM** son internos y
@@ -46,7 +53,7 @@ las listas como `1. `, y las tablas como filas separadas por tabulador.
    Deja `salida/correos.json` y `salida/lote_01.js`, `lote_02.js`, … (4 correos por lote).
    Revisar los **avisos ⚠** que imprime. El script corrige solo lo mecánico y avisa lo demás:
    - **Corrige solo:** inserta el SD en el asunto, completa el cierre cortado y agrega "Saludos cordiales," si falta.
-   - **Solo avisa:** saludo sin nombre, "sale a producción con el siguiente despliegue" (¿ya está en producción?), cuerpos duplicados, otro SD dentro del asunto e IDs RF/IM en el cuerpo.
+   - **Solo avisa:** "sale a producción con el siguiente despliegue" (¿ya está en producción?), cuerpos duplicados, otro SD dentro del asunto e IDs RF/IM en el cuerpo.
 
    Si hay un ID RF/IM en el cuerpo, quitarlo antes de seguir. Lo demás se crea tal cual y se reporta al final.
 2. **Ubicar la pestaña de Outlook** en el navegador (panel del navegador integrado o Chrome, el que Martin indique).
@@ -89,18 +96,40 @@ las listas como `1. `, y las tablas como filas separadas por tabulador.
    - que las pestañas de redacción que quedan abajo en Outlook se limpian recargando la página.
      Los borradores se conservan.
 
+## Enviar los borradores (solo si Martin lo pide)
+
+Con `scripts/enviar_borrador.sh`, uno por uno, en una pestaña de Outlook abierta desde cmux en Borradores
+(`viewport 1400 1000`; la lista es virtual, `scripts/buscar_fila.js` la recorre). Primero `revisar` para ver asunto,
+destinatarios, adjuntos y cuerpo:
+
+```bash
+S=surface:N scripts/enviar_borrador.sh "Respuesta a reporte SD…" revisar   # no envía
+S=surface:N scripts/enviar_borrador.sh "Respuesta a reporte SD…"           # Externos + Send + verifica
+```
+
+- No enviar si el cuerpo dice "Adjunto…" y no hay adjunto, ni el borrador viejo de un SD que ya tiene uno más
+  reciente. Avisar a Martin.
+- Al enviar, Outlook abre solo el siguiente borrador. El script confirma el asunto antes de pulsar Send.
+- Comprobar después en Enviados (pestaña nueva en `…/mail/sentitems`).
+
 ## Problemas conocidos y solución
 
 | Síntoma | Causa y solución |
 |---|---|
 | `no encontrado /^Mail from template$/` o `no abrió el menú` | El menú ▾ no abrió con `click()`. Abrirlo con un clic real (herramienta `computer`, botón ▾ a la derecha de "New mail") y volver a correr `__runQ()`; los helpers ya reintentan con `__realClick`. |
 | `sin pestaña Home` / `sin botón ▾` | El ribbon tardó en cambiar de "Message" a "Home". Reintentar; los helpers ya esperan hasta 6 s. |
+| No aparece "Apply a sensitivity tag" o el menú de etiquetas "no se ve" (21/10/2026) | La etiqueta ahora está en el encabezado del compose: `button[aria-label="Set your sensitivity"]` (escudo junto a la papelera). Su menú es `.fui-MenuList` con `[role=menuitemcheckbox]`; el texto trae un salto de línea al inicio, así que se busca con `textContent.includes("Externos")`. Al enviar con Externos, Outlook agrega por política el encabezado "Información Confidencial" arriba del saludo; no se puede quitar desde el compose. |
+| La pestaña se queda en el sobre de carga en una URL `…/mail/compose/…` tras enviar varios (21/10/2026) | Cerrar esa pestaña (no envía nada; el borrador se conserva) y abrir otra nueva en `…/mail/drafts`. |
 | `composes abiertos: asunto 2…` | Hay dos formularios de redacción visibles (p. ej. una ventana emergente). Cerrar el extra sin descartarlo o minimizarlo. |
 | `el asunto ya tiene texto` | El compose activo no es uno nuevo. No se sobrescribe; abrir la plantilla de nuevo. |
 | `bodyOk: false` | Comparar el texto del cuerpo con el esperado (`__checkBody`). Suele ser por caracteres raros en la entrada; corregir el texto y rehacer ese borrador. |
 | Borrador "(No subject)" vacío | Se navegó o recargó antes del autoguardado. Ver paso 6. |
 | La herramienta JS se cortó (timeout) | La cola sigue en `window.__Q`; reanudar con `await __runQ()`. |
 | `performance` no muestra peticiones de guardado | El buffer de recursos se llena; no sirve para detectar el guardado. Usar `__listDrafts()`. |
+| `no abrió el menú de New mail` con el Outlook nuevo (16/10/2026, navegador de cmux) | El desplegable es un botón aparte: `button[aria-label*="Expand to see more New"]`. Abrirlo con `cmux browser <surf> click --selector`, luego `button[role="menuitem"][aria-label="Mail from template"]` (su `innerText` sale vacío; buscar por `aria-label`/`textContent`), y la plantilla es un `li[role=option]` cuyo texto empieza con "Plantilla SOJASA" (trae "Opened 1 day ago" pegado). Con el compose abierto, llenar con `await __fillDraft(window.__Q[0])`. |
+| La pestaña de Outlook se recarga sola cada pocos segundos (pantalla de carga con el sobre). Pasó el 16/10 y de nuevo el 19/10 con pestañas abiertas por Martin; una pestaña nueva abierta desde cmux siempre funcionó | Pasó el 16/10/2026 en cmux tras varias horas abierta. `reload` no lo arregla: abrir Outlook en una pestaña nueva del mismo navegador (`cmux browser open https://outlook.office.com/mail/`), que conserva la sesión, y trabajar ahí. |
+| `menú no visible` repetido justo después de `cmux browser open` (20/10/2026, pestañas nuevas surface:90 y 91) | La pestaña todavía estaba cargando (la URL salta de `outlook.office.com` a `outlook.cloud.microsoft` y la captura muestra el sobre) aunque el DOM ya tenga el botón ▾. Esperar a que `document.readyState` sea `complete` y la URL ya sea `outlook.cloud.microsoft` (30–40 s), y volver a hacer clic en ▾: a la primera abre y aparece `Mail from template`. Si no, enfocar el botón (`b.focus()`) y pulsar Enter también lo abre. |
+| `eval` de cmux y las funciones `async` | `cmux browser eval` no espera promesas: arrancar `__runQ()`/`__fillDraft()`/`__listDrafts()` guardando el resultado en `window.__x` (`.then(r=>window.__x=r)`) y sondear `window.__x` con otro `eval` cada pocos segundos. |
 
 ## Detalles de la página (para depurar)
 

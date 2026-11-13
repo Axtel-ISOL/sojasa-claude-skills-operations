@@ -90,7 +90,7 @@ Si la variable de entorno es una referencia a un secreto (`secretRef`), leer el 
 |---|---|---|
 | `GET https://api.zoom.us/v2/virtual_agent/report/engagements?from=YYYY-MM-DD&to=YYYY-MM-DD&agent_types=ai_chat\|ai_voice&page_size=300` | Conversaciones del bot | **Solo trae chats cerrados.** Zoom cierra cada chat 24 h después de iniciado, así que un chat de hoy aparece mañana. `from`/`to` filtran por cierre. A veces no trae una conversación que sí existe |
 | `GET /v2/virtual_agent/report/transcripts?from&to&agent_types=ai_chat` | Transcripción de chats | Los timestamps de los mensajes (`DD/MM/YYYY HH:MM:SS:mmm`, UTC) dicen cuándo estuvo activo el chat |
-| `GET /v2/contact_center/engagements/{id}` | Detalle de un engagement atendido por personal (teléfono del consumidor en chats) | Para conversaciones solo de bot puede responder "Engagement does not exist" |
+| `GET /v2/contact_center/engagements/{id}` | Detalle de un engagement (teléfono del consumidor en chats). Trae `flows`, `queues`, `transfer_count` y `events` (Start, Variable, Condition, Nlp Bot, Collect Input, Route To, Takeover…): **sirve para confirmar si el bot transfirió de verdad** (sin evento Route To y con "No Queue Used", la transferencia nunca ocurrió; 16/10/2026, `VyVCQlx7QYismCtN8ds-mw`) | Para conversaciones solo de bot a veces responde "Engagement does not exist". `/events` solo funciona en voz y video |
 | `GET /v2/contact_center/recordings?from&to&page_size=300` | Llamadas grabadas (bot y personal) | `from`/`to` son días UTC; para un día de México, usar límites ISO exactos |
 | `GET /v2/contact_center/recording/playback/{id}` | Audio | Responde 302 a una URL firmada de file.zoom.us |
 | `GET https://zoom.us/v2/contact_center/recording/transcripts/download/{id}?type=voice` | Transcripción WebVTT de una llamada | — |
@@ -99,6 +99,17 @@ Si la variable de entorno es una referencia a un secreto (`secretRef`), leer el 
 - **Si un ID no sale en la API**, buscarlo en la interfaz de Zoom: Análisis e informes → Agentes virtuales → Informes →
   Detalles de conversación (buscador por ID, teléfono o nombre). Si los informes salen en ceros, el navegador está en
   otra subcuenta: Martin cambia a SOJASA MEXICO SC.
+- **Rastreo (tracing) desde la interfaz nueva (12/11/2026):** abrir
+  `https://alestra-mx.zoom.us/ai-studio/report#/analytics/reports/conversation-details?tab=overview&agentId=<agentId>&start=AAAA-MM-DD&end=AAAA-MM-DD&test=false`,
+  buscar el ID en «Buscar por ID…» (Enter), menú «…» de la fila → «Ver rastreo de agentes» → «Exportar» → «Exportar eventos de
+  rastreo de agentes»: baja `zva_tracing_<ID>.json` a `~/Downloads` (moverlo al scratchpad; trae datos del paciente).
+  - Los filtros del panel derecho (periodo y agente) se quedan guardados y ganan a los de la URL: si no aparece el ID, «Restablecer»
+    y revisar el periodo. No usar «Marcar para revisión» ni «Autorizar acceso a los datos».
+  - En el rastreo, cada paso del LLM es texto (`outputText`) o una herramienta (`toolName`). Una transferencia real se ve como
+    `toolName: Transferir_a_Humano` seguido de `flowTriggered` con «support.channel.contacted»; si el LLM solo escribe «te comunico
+    con recepción» y después llega otro `userInput`, no transfirió.
+  - Para medir transferencias en chats por rango de fechas (texto fijo de la habilidad vs anuncios libres, y si hubo cola), se usó un
+    script de solo lectura con `/virtual_agent/report/transcripts` + `/contact_center/engagements/{id}` (12/11/2026).
 
 ## 3. Logs de la API en Azure (Log Analytics)
 

@@ -26,6 +26,29 @@ Las de "Nunca" no se rompen aunque parezca útil para diagnosticar.
 ## Siempre
 
 0. **Hablar en español** ("HÁBLAME SIEMPRE EN ESPAÑOL", 06/08) y trabajar **un ticket a la vez**.
+0b. **Antes de solucionar un ticket, dejar el "Avance al Cliente" en el Service Manager** con lo diagnosticado
+   (regla del 15/10/2026). Se muestra a Martin y se guarda solo con su OK. Formato en `04-entregables.md`.
+0c. **Tres veces al día (al empezar, 16:00 y 19:00, de lunes a viernes) dejar el "Avance al Cliente" genérico** en todos
+   los tickets de madelatorre en "Diagnosticando" o "Análisis" (rutina del 16/10/2026; texto aprobado por Martin, no se
+   vuelve a consultar). Detalle y script en `10-service-manager.md`.
+0d. **En el Service Manager, cerrar la pestaña de cada ticket al terminar con él** (16/10/2026): las pestañas abiertas
+   saturan el servidor y después no deja abrir más tickets. `sm_cerrar_pestana ID`.
+0e. **Al documentar la solución de un IM, cambiar el estado en la misma pasada** (regla de Martin, 19/10/2026):
+   Resuelto → asistente → **"En validación por cliente"**. Del lado del cliente un IM queda siempre en "En validación
+   por cliente" (no se deja en Diagnosticando ni en "Pendiente por Cliente"); un RF queda Cumplido → En validación por
+   cliente. Comprobar el estado en la cola y cerrar la pestaña. Receta en `10-service-manager.md`.
+0f. **Sin pruebas reales** (Martin, 19/10/2026): no abrir chats ni llamadas de prueba que lleguen a una recepción, ni
+   agendar/cancelar "para probar". La verificación se hace leyendo el flujo o el agente publicado, los logs y los
+   transcripts de conversaciones reales posteriores. Al cliente se le dice que la validación es con sus próximas
+   conversaciones.
+0g. **Plantillas de WhatsApp (Meta/Zoom): avisar a Martin antes de trabajarlas** (20/10/2026). Cuando un reporte
+   trate de las plantillas de mensajes de WhatsApp (contenido, aprobación, categorías, envíos masivos con plantilla),
+   decirlo en cuanto se detecte: ese tema se atiende con apoyo de César, no se diagnostica ni se promete solución por
+   nuestra cuenta.
+0h. **Saludo del correo solo con el nombre que viene en la Descripción del ticket** (Martin, 21/10/2026). Si la
+   Descripción no trae nombre, el saludo es genérico: "Buen día,". No tomar el nombre del registro de la mesa de
+   servicio ("Datos del contacto del cliente") ni de otro campo: el 19/10 el correo de SD0005762288 saludó a "Pamela",
+   que estaba en ese registro y no recibió el correo.
 1. **Revisar si el ticket ya se resolvió** antes de investigar desde cero:
    - `09-historial-y-pendientes.md`;
    - `git log` de los repos;

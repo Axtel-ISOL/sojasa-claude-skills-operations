@@ -38,7 +38,7 @@ Estructura:
 Asunto: Respuesta a reporte — <título del reporte del cliente> (ID <engagement>)
         (variantes: "Respuesta a solicitud — …" para peticiones; "Reporte — …" cuando se le pide una decisión)
 
-Buen día <nombre de pila de quien reportó>,
+Buen día <nombre de pila de quien reportó>,      (si la Descripción no trae nombre: "Buen día,")
 
 Concluimos el análisis del caso que nos reportó. Le comparto el resultado.
 
@@ -61,7 +61,9 @@ Saludos cordiales,
 - **Sin firma:** no se pone nombre ni firma, porque la plantilla de Outlook ya la trae.
 - **Extensión:** 220–410 palabras. Viñetas con `* ` y listas con `1. `.
 - **Tabla:** solo si aporta (p. ej. médicos por sucursal), con columnas separadas por tabulador.
-- **Para quién:** el saludo va a quien levantó el reporte (ver contactos en `01-proyecto-y-cliente.md`). En la
+- **Para quién:** el saludo va a quien levantó el reporte, con el nombre que viene en la Descripción del ticket. Si la
+  Descripción no trae nombre, saludo genérico "Buen día," (regla 0h); nunca el nombre del registro de la mesa de
+  servicio. Contactos en `01-proyecto-y-cliente.md`. En la
   entrega se indica "Para: Nombre — buzón" para que Martin sepa a quién va, aunque la plantilla ya trae los destinatarios.
 - **Engagement equivocado:** si el ID que dieron es incorrecto, se dice cuál es el correcto y se pide que en adelante
   compartan el engagement (10/09).
@@ -112,7 +114,7 @@ que se queda breve.
 | Pieza | Formato |
 |---|---|
 | **Acuse** al tomar el ticket | 1–2 líneas: "ya estamos revisando el reporte…" |
-| **Avance** | **máximo 3 renglones** con los campos del PM: `*** Situación actual ***`, `*** Próximos pasos ***`, `*** Fecha o tiempo estimado de solución ***`, `*** Fecha o tiempo compromiso de siguiente avance al cliente ***`, `*** Nombre de la persona contactada ***` |
+| **Avance al Cliente** (Service Manager) | **Se hace siempre antes de solucionar** (regla 15/10/2026). Formato abajo |
 | **Comentarios de Cierre** | Lo ve el cliente: **muy corto**, 1–2 líneas |
 | **Causa Raíz / Solución** | Campos de la pestaña "Causa Raíz" del cierre: una línea cada uno |
 
@@ -195,3 +197,44 @@ Se entregan las cuatro piezas seguidas, cada una con su título ("1. Correo al c
 - las demás listas para copiar y pegar.
 
 Si Martin los va a pasar a Outlook, los pegará después en bloques "RF…|SD…" o "IM…|SD…" para crear los borradores.
+
+## Avance al Cliente (Service Manager)
+
+Se escribe **antes de aplicar la solución**, en cuanto hay diagnóstico. Martin lo revisa antes de guardarlo.
+Es visible al cliente: solo el folio SD, sin RF/IM ni jerga técnica.
+
+```
+*** Situación actual ***
+<qué encontramos: hechos con fecha y hora de México, en 2-4 líneas>
+*** Próximos pasos ***
+<qué vamos a hacer con lo encontrado, en 1-3 líneas>
+*** Fecha o tiempo estimado de solución ***
+Fecha: dd/mm/aaaa hh:mm
+
+*** Fecha o tiempo compromiso de siguiente avance al cliente ***
+Fecha: dd/mm/aaaa hh:mm
+
+*** Nombre de la persona contactada ***
+<nombre que viene en la descripción del ticket>
+<correo que viene en la descripción>
+___________________________________________________________________________
+```
+
+Ejemplo aprobado (IM0005478937, 15/10/2026):
+
+```
+*** Situación actual ***
+Revisamos la conversación 1iujp_u6S8KGLo4h0CaTag del 07/10. El asistente sí transfirió al paciente a las 12:39 y dejó el resumen para la recepción de Monterrey, pero el número de WhatsApp al que escribió está ligado al flujo general, que envía las transferencias a la cola general y no a la recepción de la sucursal. Por eso la conversación esperó 15 minutos y se reasignó manualmente a Recepción Monterrey a las 12:55.
+*** Próximos pasos ***
+Ajustaremos el flujo para que las conversaciones que el asistente transfiere desde ese número lleguen directamente a la recepción de la sucursal que elige el paciente, y revisaremos por qué el asistente lo atendió como paciente de primera vez.
+*** Fecha o tiempo estimado de solución ***
+Fecha: 17/10/2026 19:00
+
+*** Fecha o tiempo compromiso de siguiente avance al cliente ***
+Fecha: 16/10/2026 13:00
+
+*** Nombre de la persona contactada ***
+Eduardo Santoyo
+cmanager@centrodelacolumnavertebral.com.mx
+___________________________________________________________________________
+```

@@ -68,6 +68,11 @@ Datos de contacto:
    - lo que hizo el bot (instrucciones de la skill);
    - lo que hizo la API (reglas del sistema);
    - lo que hizo la clínica después (ediciones en SIHOWIN).
+3b. **Documentar primero el "Avance al Cliente" en el Service Manager** (regla del 15/10/2026). Antes de aplicar
+   cualquier corrección:
+   1. llenar el avance con lo encontrado (formato en `04-entregables.md`);
+   2. **no guardar**: mostrarlo a Martin y esperar su OK;
+   3. con su OK, guardar (ver "Service Manager" abajo).
 4. **Explicar a Martin** la causa y proponer la corrección (o las opciones A/B con recomendación), indicando dónde va:
    - API (db_sojasa), dashboard, campañas o agendador → código + pruebas;
    - agente de Zoom → texto de la skill / herramienta / orientación.
@@ -99,6 +104,15 @@ Datos de contacto:
 8. **Registrar:**
    - actualizar `09-historial-y-pendientes.md` (y la memoria del proyecto si aplica);
    - si se aprendió una regla o técnica nueva, agregarla al doc que corresponda.
+
+## Service Manager
+
+Cómo se lee la cola, se abre un ticket y se escribe el "Avance al Cliente": ver `10-service-manager.md`, sección
+"Avance al Cliente (antes de solucionar)".
+
+**Avance genérico tres veces al día** (rutina del 16/10/2026): al empezar, a las 16:00 y a las 19:00, de lunes a viernes,
+todos los tickets de madelatorre en "Diagnosticando" o "Análisis" reciben el "Avance al Cliente" genérico
+("Seguimos trabajando…"). Ver `10-service-manager.md`, sección "Avance al Cliente genérico".
 
 ## 4. Quién hace qué
 

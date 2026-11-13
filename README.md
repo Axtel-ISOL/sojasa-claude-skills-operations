@@ -47,6 +47,7 @@ sojasa-claude-skills/
 | `sojasa-zoom-ai-studio` | Cambiar instrucciones o herramientas de un agente de Zoom y sincronizar `sojasa-zcc` |
 | `sojasa-despliegue` | Preparar la entrega (GitHub vs Zoom), comandos de git y verificación en producción |
 | `sojasa-entregables` | Redactar Correo, Comunicación con cliente, Log técnico y Validación y Cierre |
+| `sojasa-reporte` | Dada la fecha de un reporte: todas las llamadas y chats del bot de ese día desde la API de Zoom, cruzados con los logs de la API; estadística del día y porcentaje que representan los casos reportados, con criterio para clasificarlos |
 | `sojasa-correos-outlook` | Crear los correos como **borradores** en Outlook con "Plantilla SOJASA" (nunca enviarlos) |
 
 Cada skill funciona sola: trae sus `references/` (copias de `docs/`) y sus scripts.
