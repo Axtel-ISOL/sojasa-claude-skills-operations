@@ -171,9 +171,9 @@ Requerimientos internos de agosto (sin folio):
 
 ### De Martin (Zoom / Outlook)
 
-- **Sandbox de voz (plan 60+, 24/11/2026):**
-  - publicar los 3 asistentes `SBX_` (cambió la URL de `Ubicacion_sucursales_*` al sandbox);
-  - pasar el +52 55 9158 4804 de `BALANCEO_TEST` a `SBX-VOICE-AGENT-LOGIC-FLOW` y agregar agente en `Q_SBX_VOZ_RECEPCION`;
+- **Sandbox de voz (plan 60+, 24/11/2026):** listo para llamar al 4804 (asistentes y flujo publicados, número asignado).
+  - `Q_SBX_VOZ_RECEPCION` sin agentes: decidir si hace falta un usuario de Contact Center de Axtel para contestar
+    las transferencias (ocupa licencia);
   - arreglar el túnel de Satélite y correr `scripts/copiar_formularios_a_pruebas.py satelite --aplicar`.
 - **Zoom:** apagar `Agendar_cita_whatsapp_v3` en `whatsapp_cliente existente` y publicar. Luego actualizar el export del
   repo.
