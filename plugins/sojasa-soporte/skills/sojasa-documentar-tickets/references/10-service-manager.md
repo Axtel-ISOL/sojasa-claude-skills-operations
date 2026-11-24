@@ -313,6 +313,25 @@ texto de la actividad (`var/update.action`) **solo aparece después de elegir el
 tras cada guardado, así que se localizan por `name` (`instance/status`) o por etiqueta. La fecha del historial de
 actividades de los RF va 2 h adelantada respecto a CDMX.
 
+## Los PM (registros de problema)
+
+Además de IM y RF, a `madelatorre` le pueden asignar **PM** (Problema). Los ayudantes `avance_candidatos` e `im_abrir`
+solo filtran `IM|RF`: para ver los PM hay que buscar en la cola las filas `PM\d+`. `avance_abrir PM…` sí los abre.
+Lo aprendido al cerrar PM0001204794 el 13/11/2026:
+- **Campos de cierre** en la pestaña **"Investigación y resolución"** (`X95_t`). Hasta abrirla, sus `textarea` miden 0 px:
+  Causa raíz (`instance/root.cause`), Solución (`instance/resolution`) y Comentarios de cierre (`instance/closureComments`),
+  todos obligatorios. Se llenan con `sm_texto` (clic en `…View` y `fill`).
+- **Fechas obligatorias:** Fecha de resolución prevista, Fecha identificada de la causa raíz y Fecha identificada de la
+  solución. Al guardar, el SM exige que sean **mayores o iguales a la hora actual del servidor**, que va unas 4 horas
+  adelante de México (aviso "… debe ser Mayor o igual que dd/mm/aaaa hh:mm:ss"). Poner una hora unos minutos adelante,
+  sacar el foco del campo y guardar; si el guardado falla, el SM vuelve a dibujar la ficha con las fechas anteriores.
+- **Guardar primero:** con los textos y las fechas guardados, la fase pasa de Investigación a **Resolución**.
+- **"Cerrar"** abre el asistente "Cerrar problema": Subcategoría (ya llena), **Código de cierre** (combo `X9`;
+  "Satisfactorio") y Comentarios de cierre (ya llenos) → **Finalizar**. Queda Estado "Cerrado", fase "Cierre".
+- **Trampas:** no usar `type`/`Meta+a` en estos campos: el texto se coló al inicio de un `textarea` ("ion", "v").
+  Comparar cada texto contra su archivo antes de guardar. Los avisos del SM quedan en el DOM ocultos (`visibility:hidden`,
+  y=-10000): contar solo los visibles. Un "¿Está seguro de que desea cancelar?" que aparece después se responde **No**.
+
 ## Cómo se maneja la interfaz (lo que no es obvio)
 
 - **Nunca dejar texto escrito en un campo con lista o con botón de búsqueda**, aunque lo permita. Siempre se

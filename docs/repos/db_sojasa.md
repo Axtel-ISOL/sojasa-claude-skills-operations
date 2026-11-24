@@ -3,7 +3,36 @@
 - **Ruta local:** `~/Developer/axtel/axte-v2/db_sojasa`
 - **Remoto:** `github.com/Axtel-ISOL/db_sojasa`
 - **Rama de producción:** **`produccion-verdadera`**. `master` es la rama por defecto en GitHub pero no despliega;
-  `prod` despliega a un entorno viejo; `cache` y `claude` son experimentales.
+  `cache` y `claude` son experimentales.
+- **Rama del sandbox:** **`dev`** (hasta el 23/11/2026 se llamaba `prod`). Despliega a la Container App
+  `app-zva-api-sojasa` (`rg-zva-api-sojasa`, host `app-zva-api-sojasa.victoriouscoast-8d300701.eastus.azurecontainerapps.io`,
+  logs en el workspace `61d5c660-5091-459d-84bc-9b6bc7bb092b`).
+  - **Su propio `deploy.yml`:** `.gitattributes` lo marca `merge=ours`. Correr una vez por clon
+    `git config merge.ours.driver true`.
+  - **Para igualarlo a producción:** merge de `produccion-verdadera` en `dev`.
+  - **Login a Azure por OIDC, sin llave** (desde el 23/11/2026; antes usaba `AZURE_CREDENTIALS`, que venció el 19/11/2026):
+    - identidad administrada `env-zva-app-sojasarg-zva-api-sojasaOidc`, compartida con el agendador web;
+    - credencial federada `db-sojasa-dev` para `repo:Axtel-ISOL/db_sojasa:ref:refs/heads/dev`;
+    - secretos `AZURE_CLIENT_ID_DEV`, `AZURE_TENANT_ID` y `AZURE_SUBSCRIPTION_ID`.
+  - **Producción** sigue con `AZURE_CREDENTIALS_PROD` (cargada el 19/05/2026). Si es de un año, vence alrededor del 19/05/2027.
+  - **Variables:** las mismas banderas que producción (`REINTENTO_CORREOS=0`, `PROMO_DEFAULT_PRIMERA_VEZ=true`,
+    `WHATSAPP_CONFIRMACION_DIVIDIDA=true`, `ZOOM_FROM_NUMBER_<SEDE>`). Ojo: `REINTENTO_CORREOS` que falta = encendido.
+  - **Nada de producción lo llama** (revisado el 23/11/2026): ni las apps ni las herramientas de Zoom.
+  - **Aislado desde el 24/11/2026** (sandbox de voz del plan 60+):
+    - SIHOWIN en las bases de pruebas (`pruebas`; Guadalajara `prueba`, Puebla `PRUEBA`);
+    - formularios (`<sede>-formularios-db`) en esas mismas bases de pruebas. Las 11 tablas de formularios se crearon
+      ahí con `sojasa-claude-skills/scripts/copiar_formularios_a_pruebas.py`: estructura completa, catálogos copiados
+      de producción y `ENCUESTA`, `VIDEO_CONSULTA` y `whatsapp_confirmation_log` vacías. Para refrescar los catálogos,
+      correrlo con `--recrear` (borra también lo que el sandbox haya escrito en esas tablas);
+    - **Satélite**: la base de pruebas todavía no tiene las tablas, porque su túnel da "Protocol error in TDS stream";
+      sus formularios fallan en el sandbox en lugar de escribir en producción. Al arreglar el túnel, correr el script
+      con `satelite --aplicar`;
+    - `whatsapp-enabled=false`;
+    - correo apagado: `MAIL_SMTP_SERVER=127.0.0.1`, `MAIL_PORT=9` y sin `MAIL_PASSWORD` (para volver a probar correos,
+      apuntar `MAIL_SMTP_SERVER` y `MAIL_PASSWORD` a sus secretos `mail-smtp-server` y `mail-password`);
+    - `ADMIN_VIDEO_APPOINTMENT_EMAILS=sandbox@example.com`. Ojo: si esa variable falta, el código avisa a los correos
+      reales de la clínica, y siempre agrega `sist.mex` y `cmanager`.
+    - Siguen siendo las de producción las credenciales de Zoom, que solo se usan para mandar WhatsApp (apagado).
 - **Producción:** Container App **`app-zva-api-sojasa-production`**, resource group **`rg-sojasa-prod`**, entorno
   `env-sojasa-prod`. Host:
   `https://app-zva-api-sojasa-production.livelyglacier-e781e576.eastus.azurecontainerapps.io` (Swagger en `/docs`).
@@ -25,6 +54,8 @@ La usan:
 **Contrato con Zoom (`main.py`):** si la petición trae el header `x-zm-aid`, todo error (422, 4xx, 5xx) se responde
 **HTTP 200** con `{"success": false, "error": {code, field, field_label, message, http_status, retry_recommended}}`.
 Por eso en los logs de acceso casi todo lo de Zoom sale 200: hay que leer el cuerpo y los logs de la app.
+**Zoom manda en `null` los sí/no que el bot no llena** (desde el 13/11/2026; antes los omitía): un `bool` con default
+sin `Optional` rechaza todo el agendado (`bool_type`). Ver fila 116 de `09-historial-y-pendientes.md`.
 
 ## Estructura
 
@@ -335,6 +366,7 @@ Textos clave, en el orden en que aparecen:
 | Video | `Created VIDEO_CONSULTA record with ID: <id> for appointment: <cve>` |
 | Notificaciones | `WhatsApp block: override=…` · `Zoom WhatsApp API response status: <code>` · `Appointment confirmation email sent successfully…` |
 | Fin | `No availability in smart booking: <msg>` · `Error creating smart appointment: …` |
+| Rechazo de validación | `Validación rechazada POST /appointments/smart-booking (zva=True): <campo>=<tipo>` (desde 14/11/2026, `53af12f`; sin el valor recibido). Antes no quedaba nada: un `POST /appointments/smart-booking … 200 OK` **sin** `site_id resolution` antes era un rechazo de validación |
 | Otras | `[CAMBIO SUCURSAL] tel=<t> <origen>→<destino> cita=<cve>…` · `confirm_appointment: cita NO estaba en '<a>' sino en '<b>'…` · `VIDEO_CONSULTA en <site> localizada por el teléfono de la cita en SIHOWIN…` |
 
 ## Commits

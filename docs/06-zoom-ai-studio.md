@@ -216,6 +216,32 @@ Flujos, no en AI Studio. El respaldo está en `sojasa-zcc/flows/<canal>/` y `flo
 4. Claude revisa en el lienzo que estén todos los widgets y sus conexiones. **Martin publica.**
 5. Actualizar el JSON del repo y `flows/info.md`, y dar los comandos de commit.
 
+**Exportar un flujo por API (24/11/2026, solo lectura):** `GET /v2/contact_center/flows/{flowId}/export?flow_version=<n>`
+con el token S2S de `app-omnichannel-sojasa`. Sin `flow_version` responde 400. La versión publicada sale de
+`GET /contact_center/flows` (`flow_versions[].flow_version_status == "published"`). Da el mismo JSON que "Exportar" de la
+interfaz, con `scriptConnectors` de más. Sirve para refrescar el respaldo de `sojasa-zcc` (el de Mixcoac estaba en la
+v18 y la publicada era la v20).
+
+### Sandbox de voz (24/11/2026)
+
+Para el plan de pacientes de 60 años o más. Detalle e IDs en `sojasa-zcc/flows/voice/sandbox/info.md`.
+- **Asistentes:** `SBX_primera_vez_all_sites`, `SBX_primera_vez_all_sites_ENGLISH` y `SBX_Cliente_Existente`, creados
+  con "Duplicar" en el menú "más" de la lista de agentes (pide nombre e idioma). Copia las habilidades con su estado.
+  El mismo menú trae "Anular publicación" y "Eliminar": no tocarlos.
+- **Flujos:** `SBX-VOICE-AGENT-LOGIC-FLOW` (copia de Mixcoac) y `-INGLES-FLOW`, armados con
+  `sojasa-zcc/scripts/armar_sandbox_voz.py`:
+  - el primer nodo fija por llamada `global_custom.api.base_url` y `api.base_url_without_https` con el host del sandbox;
+    las herramientas de los asistentes toman la API de ahí. La excepción era `Ubicacion_sucursales_pv/_ce/_pven`
+    (skill `Ubicacion_clinicas_v2`), con el host de producción escrito en la URL; en las copias `SBX_` se cambió al
+    sandbox el 24/11/2026. La URL de una herramienta se cambia como la descripción de un parámetro: setter nativo de
+    `value` en el `input` cuyo valor empieza con `https://`, luego "Guardar" del editor de la herramienta y de la skill
+    (`chip.textContent`, no `innerText`, para encontrar el chip);
+  - todas las colas van a `Q_SBX_VOZ_RECEPCION`, el horario es `SBX_BH` y el reparto manda el 100 % al asistente.
+- **Número:** +52 55 9158 4804 (era de `BALANCEO_TEST`).
+- **Cómo se trabaja:** el cambio se hace y se prueba en los `SBX_`. Ya probado, se pasa al asistente de producción como
+  versión nueva de la skill, y Martin publica. En el sandbox sí hay llamadas de prueba: la API del sandbox está aislada
+  desde el 24/11/2026 (formularios de pruebas, sin WhatsApp ni correo; ver `docs/repos/db_sojasa.md`).
+
 Colas de mensajería (IDs que usan los RouteTo):
 
 | Cola | queueId |

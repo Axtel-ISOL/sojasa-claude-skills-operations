@@ -14,8 +14,8 @@ Para no empezar de cero: cómo investigar por qué una llamada del bot SOJASA fa
 - **PROD** = bases `SIHOWINXE` (sat/mix/mty), `SIHOWIN` (gdl/pue), `SIHOWINQ` (qro), usuario `alestraproductivo`. Aquí viven las citas reales.
 - **Dos apps de API en PROD** (mismo código, distinto deploy):
   - `app-zva-api-sojasa-production` / RG `rg-sojasa-prod` — **sirve el tráfico de voz** (rama `produccion-verdadera`). Workspace logs: `78593cd4-83d9-4872-afc9-7490b844b6df`.
-  - `app-zva-api-sojasa` / RG `rg-zva-api-sojasa` (eastus) — rama `prod`. Workspace: `61d5c660-5091-459d-84bc-9b6bc7bb092b`.
-  - **OJO:** distintos nodos del flujo de Zoom pegan a apps distintas según su `base_url`. Los `/clients/status` (lookup) han ido a la app **eastus**; los `smart-booking` a `-production`. Si un log no aparece en una, búscalo en la otra.
+  - `app-zva-api-sojasa` / RG `rg-zva-api-sojasa` (eastus) — **es el sandbox**, rama `dev` (antes `prod`). Workspace: `61d5c660-5091-459d-84bc-9b6bc7bb092b`.
+  - Al 23/11/2026 ninguna herramienta de Zoom ni app de producción llama al sandbox. Antes, algunos `/clients/status` iban a la app eastus: para casos viejos, si un log no aparece en `-production`, búscalo ahí.
 
 ## 1) Consultar la DB de PROD
 **Antes:** el túnel debe estar arriba (`ssh -fN sql-tunnel`; escucha en 127.0.0.1:1433–1438, Satélite incluido).
