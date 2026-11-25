@@ -19,6 +19,30 @@
 | `puebla` | Puebla | PUE |
 | `queretaro` | Querétaro | QRO |
 
+### Números de teléfono por sucursal (tabla definitiva, Martin, 25/11/2026)
+
+| Localidad | Público | PSTN a Zoom Phone | PSTN a Zoom CC | Método de migración |
+|---|---|---|---|---|
+| Satélite | 55 5344 1000 | 55 5344 4404 | 55 9158 4803 | Agnity cambio de prefijo + AC manipulación |
+| Mixcoac | 55 5339 6430 | 442 478 0998 | 55 9158 4809 | Agnity cambio de prefijo + AC manipulación |
+| Querétaro | 442 478 0999 | 442 478 0991 | 55 9158 4806 | Agnity cambio de prefijo + AC manipulación |
+| Puebla | 222 644 3030 | 222 644 3001 | 55 9158 4807 | Agnity cambio de prefijo + AC manipulación |
+| Monterrey | 81 8850 3673 | 81 8647 2624 | 55 9158 4805 | Agnity cambio de prefijo + AC manipulación |
+| Guadalajara | 33 3616 4329 | 33 4737 5490 | 55 9158 4808 | Agnity cambio de prefijo + AC manipulación |
+
+- **Público** es el que conoce el paciente (el mismo que da `GET /sucursales`).
+- **PSTN a Zoom CC** es el punto de entrada del flujo `VOICE-AGENT-LOGIC-<SEDE>-FLOW` de cada sede (revisado por API el
+  25/11/2026: los seis coinciden).
+- La captura original tenía una séptima fila cortada, que no se alcanzaba a leer.
+- **Otros números de Zoom CC (bloque 55 9158 48xx), según los puntos de entrada de los flujos al 25/11/2026:**
+  - 4800 `CONFIRMACION_CITA`;
+  - 4801 `SOJASA-ALL-FLOW-SIMPLE` (también +52 81 1934 9891);
+  - 4802 `MIXCOAC ENGLISH`;
+  - 4810 `SOJASA-ALL-FLOW-SIMPLE-INGLES`;
+  - 4811–4816 los flujos en inglés de GDL, MIX, MTY, PUE, QRO y SAT (4811 GDL, 4812 MIX, 4813 MTY, 4814 PUE, 4815 QRO,
+    4816 SAT);
+  - **4804, sandbox de voz (`SBX-VOICE-AGENT-LOGIC-FLOW`).** No es de ninguna sucursal: antes estaba en `BALANCEO_TEST`.
+
 Cada sucursal tiene su propio SQL Server con dos bases:
 - **SIHOWIN**: la agenda y el expediente; es el sistema de la clínica.
 - **formularios**: catálogo de citas, promociones, videoconsultas, encuestas, referidores.
