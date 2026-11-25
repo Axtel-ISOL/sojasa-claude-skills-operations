@@ -38,6 +38,13 @@
 - **Producción:** Container App **`app-zva-api-sojasa-production`**, resource group **`rg-sojasa-prod`**, entorno
   `env-sojasa-prod`. Host:
   `https://app-zva-api-sojasa-production.livelyglacier-e781e576.eastus.azurecontainerapps.io` (Swagger en `/docs`).
+  - **Escalado** (`minReplicas` 0, máx. 5; reglas cron en America/Mexico_City): `horario-pico` 07:00–23:30 con 2
+    réplicas, `horario-tarde-noche` 23:30–01:00 con 1, `horario-madrugada-temprana` 01:00–05:00 con 1 (agregada el
+    25/11/2026, SD0005823362) y `horario-madrugada` 05:00–07:00 con 1, más `http-concurrency` (50). Antes del 25/11,
+    de 01:00 a 05:00 la API se apagaba: el primer mensaje esperaba ~22 s el arranque en frío, el script del flujo de
+    Zoom se vencía y el paciente se quedaba sin respuesta. **No usar `az containerapp update --scale-rule-*`** para
+    agregar una regla (puede reemplazar las demás): leer la plantilla con `az rest` GET, agregar la regla y mandar la
+    plantilla completa con PATCH.
 
 ## Qué es
 
