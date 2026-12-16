@@ -1,37 +1,103 @@
 <!-- Copia de docs/10-service-manager.md generada por scripts/sincronizar_referencias.sh. No editar aquí: edita docs/10-service-manager.md y vuelve a correr el script. -->
 
-# Service Manager: documentar los tickets (IM)
+# Service Manager de Axtel: documentar tickets (IM, RF y PM) de cualquier proyecto
 
 Cómo se deja constancia en el **Service Manager de Axtel** (Micro Focus SM, `https://smportal.axtel.mx/sm/index.do?lang=es`)
-de un ticket de Sojasa que ya se resolvió. Cubre los **incidentes IM** y los **requerimientos RF** (mismo esqueleto,
-distintos nombres de estado y un asistente más corto; ver la sección de RF).
+de un ticket que ya se resolvió. Cubre:
+- los **incidentes IM**;
+- los **requerimientos RF**: mismo esqueleto, con otros nombres de estado y un asistente más corto;
+- los **problemas PM**: tienen su propio cierre.
 
-Martin inicia sesión; Claude solo navega en la pestaña que él deja abierta (cola "Pendiente", vista "Servicios
-Colaboración"). Solo se tocan los tickets **asignados a `madelatorre`**.
+La mecánica del SM es la misma para todos los proyectos. Lo que cambia por persona y por proyecto va en dos archivos
+de configuración (ver abajo). La skill es `documentar-tickets-sm`, del plugin `axtel-service-manager`.
+
+Nació en el proyecto Sojasa (oct–dic 2026): por eso los ejemplos y las lecciones citan tickets de Sojasa.
+
+**Cómo se trabaja:**
+- La persona responsable inicia sesión.
+- Claude solo navega en la pestaña que ella deja abierta: la cola "Pendiente", en la vista de su equipo (en Sojasa,
+  "Servicios Colaboración").
+- Solo se tocan los tickets **asignados a su usuario del SM** (`SM_USUARIO`; en Sojasa, `madelatorre`).
+
+## Configuración: usuario y perfil del proyecto
+
+| Archivo | De quién | Qué lleva |
+|---|---|---|
+| `~/.config/documentar-sm/usuario.env` (molde `perfiles/usuario.ejemplo.env`) | Cada persona | `SM_USUARIO`, `SM_PERFIL` (proyecto por defecto), `SM_FUENTE` (`notas` o `archivos`), `NOTAS_CUENTA` / `NOTAS_CARPETA` o `SM_TICKETS_DIR`, `SM_CAP` (carpeta de trabajo) |
+| `perfiles/<proyecto>.env` en la skill (compartido) o `~/.config/documentar-sm/perfiles/<proyecto>.env` (propio); molde `perfiles/plantilla.env` | Cada proyecto | Ver la lista de abajo |
+
+Lo que lleva el perfil:
+- `SM_PROYECTO`;
+- `SM_CLIENTE_PATRON`: texto del cliente en el Título del ticket;
+- `SM_TRAYECTORIA`, `SM_ELEMENTO_AXTEL`, `SM_ELEMENTO_CLIENTE` y `SM_CAUSA_RAIZ`: valores del asistente;
+- `SM_CONTACTO_DEFECTO`;
+- `SM_CONTACTOS`: una línea por persona, `Ficha exacta del catálogo|correo|teléfono|notas`;
+- opcionales: Solución, Causa Raíz Axtel, hora del próximo comentario y texto del avance genérico.
+
+**Cómo se usa:**
+- `source scripts/config.sh` carga los dos; `sm_config` muestra lo cargado.
+- `sm_cargar_perfil <proyecto>` cambia de proyecto. La cola de una persona puede mezclar clientes, así que se carga el
+  perfil del ticket antes de resolverlo.
+- `im_abrir` avisa si el Título del ticket no trae el `SM_CLIENTE_PATRON` del perfil.
+
+**Reglas de los valores del catálogo:**
+- Se copian **exactos** del SM, con acentos y mayúsculas, porque los scripts buscan la fila por texto.
+- Para un proyecto nuevo, se leen en las ventanas de búsqueda del asistente sin guardar nada.
+
+**Perfiles incluidos:** `sojasa` (Centro de la Columna Vertebral).
 
 ## De dónde sale la información
 
-- **Notas de la Mac de Martin** (app Notas, cuenta iCloud, carpeta "Notes"): una nota por ticket con título
-  `IM… | SD…` o `RF… | SD…` y cuatro secciones numeradas:
-  1. Correo al cliente (va a Outlook, no al SM);
+- **Los textos del ticket** (`SM_FUENTE`):
+  - en la app Notas de la Mac (`notas`, cuenta y carpeta configurables);
+  - o en una carpeta con un archivo por ticket (`archivos`).
+
+  Cada texto lleva el título `IM… | SD…`, `RF… | SD…` o `PM… | SD…` y cuatro secciones numeradas:
+  1. Correo al cliente: va a Outlook, no al SM; su línea `Para: Nombre — correo` da el contacto;
   2. Comunicación con cliente;
   3. Log técnico (uso interno);
   4. Comunicación de Validación y Cierre.
 
-  Cuando un ticket queda documentado se le agrega **✅ al título de la nota**. Hay notas con credenciales en la
-  misma carpeta: no abrirlas.
-- **El ticket mismo:** el folio del cliente está en el campo **"Relacionado: SD…"** arriba de la ficha. El contacto
-  que levantó el reporte está en **"Persona de Contacto"** y al final de la Descripción ("Datos de contacto").
+  Dentro de las secciones no se usan listas numeradas del 1 al 4, porque se confunden con los encabezados.
+
+  Cuando un ticket queda documentado se le agrega **✅ al título** (`ticket_marcar`). Si los textos están en Notas,
+  puede haber notas con credenciales en la misma carpeta: no abrirlas. Los ayudantes solo leen las que empiezan
+  con el ID.
+- **El ticket mismo:**
+  - el folio del cliente está en el campo **"Relacionado: SD…"**, arriba de la ficha;
+  - el contacto que levantó el reporte está en **"Persona de Contacto"** y al final de la Descripción ("Datos de
+    contacto");
+  - el Título trae el nombre del cliente (en Sojasa: `PREMIER PLUS|SOJASA MEXICO SC|CDMX|1-2RJXWO3`).
 
 ## Avance al Cliente (antes de solucionar) — regla del 15/10/2026
 
 **Antes de aplicar la solución de cualquier ticket** se deja un "Avance al Cliente" con lo diagnosticado.
-Martin lo revisa **antes de guardar**. El formato y un ejemplo aprobado están en `04-entregables.md`.
+La persona responsable lo revisa **antes de guardar**. Es visible al cliente: solo lleva el folio SD, sin IM/RF ni
+jerga técnica. Formato:
+
+```
+*** Situación actual ***
+<qué encontramos: hechos con fecha y hora de México, en 2-4 líneas>
+*** Próximos pasos ***
+<qué vamos a hacer con lo encontrado, en 1-3 líneas>
+*** Fecha o tiempo estimado de solución ***
+Fecha: dd/mm/aaaa hh:mm
+
+*** Fecha o tiempo compromiso de siguiente avance al cliente ***
+Fecha: dd/mm/aaaa hh:mm
+
+*** Nombre de la persona contactada ***
+<nombre que viene en la descripción del ticket>
+<correo que viene en la descripción>
+___________________________________________________________________________
+```
+
+Hay un ejemplo aprobado en Sojasa en `04-entregables.md`, en la sección "Avance al Cliente".
 
 En el navegador integrado de Claude Desktop (sin cmux), lo que funcionó con IM0005478937:
 
 1. **Leer la cola:** la tabla vive en iframes. Se lee por JS recorriendo `iframe.contentDocument` → `tr`, y se filtra
-   por `madelatorre` y por estado.
+   por el usuario (`SM_USUARIO`) y por estado.
 2. **Abrir el ticket:** con **clic real** (herramienta `computer`) sobre el ID; `a.click()` por JS no lo abrió.
 3. **Leer el ticket** en el segundo iframe:
    - textarea `instance/action/action`: la descripción;
@@ -41,14 +107,14 @@ En el navegador integrado de Claude Desktop (sin cmux), lo que funcionó con IM0
    "Visible al cliente" marcado, y "Actualizar" (`var/pmc.actions/pmc.actions`) trae la plantilla vacía.
 5. **Activar el textarea:** está oculto tras el div `<id>View`. Por JS: `view.focus()` + `mousedown`/`mouseup`/`click`
    sobre el div. Luego, con teclas reales: `cmd+a` y escribir el texto.
-6. **No guardar.** Mostrar el texto a Martin y esperar su OK.
+6. **No guardar.** Mostrar el texto a la persona responsable y esperar su OK.
 7. **Con el OK:** llenar **"Próximo comentario"** (`instance/proxcomentario`), que es obligatorio para guardar
    ("Proxcomentario es obligatorio"):
    - valor: la fecha del siguiente avance, `DD/MM/YYYY HH:MM:SS`;
    - captura: clic real en el campo, escribir y Tab;
    - verificar por JS que el valor quedó.
 8. **"Guardar"** de la barra, no "Guardar y salir". En la tabla de Actividades debe aparecer
-   "Avance al Cliente · madelatorre" con la hora.
+   "Avance al Cliente · <usuario>" con la hora.
 
 Más de lo aprendido el 15/10/2026 (IM0005478937):
 - **Coordenadas:** el navegador integrado mide la página en CSS (≈819 px) y la captura en 800 px. Al calcular
@@ -70,12 +136,15 @@ Cuidado:
 - El texto no debe llevar SQL (ver Trampas).
 - Al cliente solo el SD; nunca RF/IM.
 
-## Avance al Cliente genérico (tres veces al día) — rutina del 16/10/2026
+## Avance al Cliente genérico (rutina diaria) — desde el 16/10/2026
 
-Martin pidió que **todos los tickets asignados a `madelatorre` en "Diagnosticando" (IM) o "Análisis" (RF)** reciban un
-"Avance al Cliente" genérico tres veces al día, de lunes a viernes: al empezar la jornada, a las 16:00 y a las 19:00.
-Es el mismo tipo de actividad que el avance diagnóstico, con un texto fijo que Martin aprobó el 16/10/2026
-(`scripts/avance_generico.txt` de la skill `sojasa-documentar-tickets`):
+**Todos los tickets asignados a tu usuario en "Diagnosticando" (IM) o "Análisis" (RF)** reciben un "Avance al
+Cliente" genérico. No depende del proyecto: recorre toda la cola del usuario.
+- La frecuencia la acuerda cada proyecto. En Sojasa (pedido de Martin, 16/10/2026) es tres veces al día, de lunes a
+  viernes: al empezar la jornada, a las 16:00 y a las 19:00.
+- Es el mismo tipo de actividad que el avance diagnóstico, con un texto fijo aprobado el 16/10/2026:
+  `scripts/avance_generico.txt` de la skill `documentar-tickets-sm`. Un proyecto puede usar otro con
+  `SM_AVANCE_PLANTILLA`.
 
 ```
 *** Situación actual ***
@@ -104,18 +173,21 @@ ___________________________________________________________________________
 - **Se excluyen** (`AV_OMITIR`) los tickets que ese día reciben su propia comunicación y cambian de estado (p. ej. el que
   pasa a "Pendiente por Cliente").
 - **"Visible al cliente"** debe quedar marcado; el script lo verifica y aborta si no.
+- **Columnas de la cola.** `avance_candidatos` toma Estado, Asignado y Descripción en las columnas 3, 4 y 5 después del
+  ID, que es el orden de la vista "Servicios Colaboración". Si tu vista tiene otro orden, ajusta `SM_COL_ESTADO`,
+  `SM_COL_ASIGNADO` y `SM_COL_DESC`.
 
-Cómo se corre (navegador integrado de cmux, pestaña del SM con sesión; Martin inicia sesión):
+Cómo se corre (navegador integrado de cmux, pestaña del SM con sesión; la persona inicia sesión):
 
 ```bash
-cd ~/Developer/axtel/axte-v2/sojasa-claude-skills/plugins/sojasa-soporte/skills/sojasa-documentar-tickets/scripts
+cd <ruta de la skill documentar-tickets-sm>/scripts   # en el kit: plugins/axtel-service-manager/skills/documentar-tickets-sm/scripts
 export SURF=surface:N
-source ./sm.sh; source ./documentar_im.sh; source ./avance_generico.sh
+source ./config.sh; source ./sm.sh; source ./documentar_im.sh; source ./avance_generico.sh
 avance_candidatos                                   # ID|Estado|Descripción (solo lectura)
 AV_DESDE=15:00 AV_OMITIR="IM…" avance_lote "<dd/mm/aaaa> 19:00:00" "<siguiente hábil> 19:00" $(avance_candidatos | cut -d'|' -f1)
 ```
 
-Al terminar, reportar a Martin por ticket: ID, SD, hora del registro y contacto; más los omitidos y los errores.
+Al terminar, reportar por ticket: ID, SD, hora del registro y contacto; más los omitidos y los errores.
 
 Primera corrida (16/10/2026, 10:14–10:26): 6 IM y 3 RF. Lo aprendido:
 - la cola se lee por JS desde el iframe (`avance_candidatos`), filtrando por asignado y estado;
@@ -149,7 +221,7 @@ pide Martin. Si se quiere algo permanente, hay que montar un `launchd` en la Mac
 6. Llenar el asistente (abajo) y dar **Siguiente >**. Regresa a la ficha con Estado "Resuelto" y Fecha Resuelto.
    **Guardar.**
 7. Estado → **En validación por cliente** → **Guardar**. Ahí termina la documentación. El cierre definitivo (botón
-   "Cerrar") es un paso aparte que se hace después, cuando Martin lo indica; ver "Cerrar un ticket".
+   "Cerrar") es un paso aparte que se hace después, cuando la persona lo indica; ver "Cerrar un ticket".
 
 Cada "Guardar" responde **"Registro de Incidente actualizado."** Si no aparece en ~20 s, algo falló (ver trampas).
 
@@ -163,26 +235,29 @@ Cliente, Solicitud de estatus por Cliente, Escalamiento, Resumen.
 | ¿CI Afectado Correcto? | **SI** | combo |
 | Código de cierre | **Resuelto satisfactoriamente** | combo |
 | Responsabilidad adjudicada a | **Axtel** o **Cliente** (ver criterio) | ventana de búsqueda; abre en cadena Trayectoria → Elemento |
-| Trayectoria de servicio impactada | **Colaboración** | ventana |
-| Elemento de la trayectoria | **Zoom - Error humano** (Axtel) · **Zoom - Incompatibilidad** (Cliente) | ventana; la lista de Axtel tiene 120 filas y las de Zoom están en la **página 2** |
-| Problemática Presentada | se llena sola: "Configuración" (Axtel) · "Incompatibilidad con SO" (Cliente) | automática |
+| Trayectoria de servicio impactada | la del perfil: `SM_TRAYECTORIA` (Sojasa: **Colaboración**) | ventana |
+| Elemento de la trayectoria | del perfil: `SM_ELEMENTO_AXTEL` (Axtel) · `SM_ELEMENTO_CLIENTE` (Cliente). Sojasa: **Zoom - Error humano** · **Zoom - Incompatibilidad** | ventana; las listas largas vienen de 100 en 100 (la de Axtel tiene 120 filas): el script pasa de página hasta encontrar la fila |
+| Problemática Presentada | se llena sola según el elemento (Sojasa: "Configuración" con Axtel, "Incompatibilidad con SO" con Cliente) | automática |
 | Causa Raíz Axtel | **Error Humano** (Axtel) · **N/A Falla imputable a cliente** (Cliente) | combo |
 | Desvío en solución | **Sin desvío** | combo |
 | Tipo de Solución | **Permanente** | combo |
-| Causa Raíz | **Incompatibilidad** (la más común; también existe "Error de usuario") | ventana |
+| Causa Raíz | `SM_CAUSA_RAIZ`, por defecto **Incompatibilidad** (la más común; también existe "Error de usuario") | ventana |
 | Solución | **Rediseño / Ajuste configuración necesaria** (hubo cambio nuestro) · **Aclaración: explicación de funcionalidades/alcance** (solo se explicó) · Seguimiento con área adecuada | combo; depende de Causa Raíz |
 | Comentarios de Cierre | el mismo texto de la Comunicación con Cliente | texto |
-| Contacto que confirma el cierre | del **catálogo** (ver nombres) | ventana de búsqueda por apellido |
+| Contacto que confirma el cierre | ficha **exacta** del catálogo, la del perfil (`perfil_contacto <correo>`) | ventana de búsqueda por apellido |
 | Correo electrónico | el del contacto | texto (el catálogo a veces lo trae) |
-| Teléfono | el de la sede del contacto | texto |
+| Teléfono | el del contacto en el perfil (10 dígitos) | texto |
 
 **Criterio Axtel vs Cliente** (lo decide quien documenta, leyendo la causa del log):
 
-- **Axtel:** el bot o nuestro código se equivocó y lo corregimos (alucinación, parámetro mal, regla no aplicada,
-  carrera, campaña con error, pantalla con dato equivocado).
-- **Cliente:** el sistema hizo lo diseñado y el cliente esperaba otra cosa (paciente con otro número, asistencia
-  sin marcar, alcance nuevo, número de recepción). Si además se construyó algo nuevo, la Solución puede ser
-  "Rediseño / Ajuste configuración necesaria" aunque la responsabilidad sea Cliente.
+- **Axtel:** el servicio o nuestro código se equivocó y lo corregimos: error de configuración, error humano, regla no
+  aplicada o dato equivocado.
+- **Cliente:** el sistema hizo lo diseñado y el cliente esperaba otra cosa: alcance nuevo, dato o configuración de su
+  lado, uso distinto al acordado. Si además se construyó algo nuevo, la Solución puede ser "Rediseño / Ajuste
+  configuración necesaria" aunque la responsabilidad sea Cliente.
+
+Cada perfil puede traer ejemplos propios del criterio. Los de Sojasa están en `perfiles/sojasa.env`: alucinación del
+bot, paciente con otro número, asistencia sin marcar, etc.
 
 **Orden que evita recargas.** Contacto, Responsabilidad y Elemento recargan el formulario y **vacían los combos
 dependientes** (Causa Raíz Axtel, Solución, a veces CI y Tipo de Solución). Llenar en este orden:
@@ -191,26 +266,24 @@ que no quede ningún campo vacío → Siguiente.
 
 ### Nombres de los contactos (catálogo del SM)
 
-El catálogo tiene variantes mal escritas. **Elegir siempre la ficha con el nombre correcto**, aunque el ticket traiga
-la otra; no equivocarse con los nombres.
+El catálogo tiene variantes mal escritas: «Santoyo Noc» en lugar de «Santoyo Nuñez», «Hernandes» en lugar de
+«Hernandez».
+- **Elegir siempre la ficha con el nombre correcto**, aunque el ticket traiga la otra.
+- Cada perfil guarda en `SM_CONTACTOS` la ficha exacta, el correo y el teléfono de cada contacto del cliente.
+- `perfil_contacto <correo o apellido>` la devuelve; `lote.sh` la toma del correo de la sección 1 del texto.
+- Los de Sojasa están en `perfiles/sojasa.env`.
 
-| Persona | Ficha correcta del catálogo | Buzón | Teléfono (sitio del cliente) |
-|---|---|---|---|
-| Eduardo Santoyo Nuñez | `Santoyo Nuñez, Eduardo` (no "Santoyo Noc") | cmanager@ | Satélite **55 5344 1000** |
-| Carlos Eduardo Hernández Nava | `Hernandez Nava, Carlos Eduardo` (no "Hernandes") | sist2.mex@ | Mixcoac **55 5339 6430** |
-| Alejandro Nieto | `Nieto, Alejandro` (el 19/10/2026 la búsqueda por apellido "Nieto" no devolvió filas; se usó Santoyo) | sist.mex@ | Mixcoac 55 5339 6430 |
-| Héctor Iván García Martínez | `Garcia Martinez, Hector Ivan` (no "García Noc" ni "Garcia Na") | callcenter@ | Mixcoac 55 5339 6430 |
-| Jesús | (buscar por apellido) | — | Mixcoac 55 5339 6430 |
-| Reporte sin solicitante (eBonding) | `Generic Contacto, Compañía` (es la "Persona de Contacto" del ticket) | el genérico del catálogo | Mixcoac 55 5339 6430: el genérico trae `000000000000` y el asistente exige **10 dígitos** |
-
-Otros teléfonos de `centrodelacolumnavertebral.com.mx/contacto/`: Monterrey 81 8850 3673, Puebla 222 644 3030,
-Guadalajara 33 3616 4329.
+**Reporte sin solicitante (eBonding):**
+- La "Persona de Contacto" es `Generic Contacto, Compañía`.
+- Su teléfono son 12 ceros y el asistente exige **10 dígitos**.
+- Su búsqueda por apellido no devolvió filas (10/11/2026).
+- Se usa `SM_CONTACTO_DEFECTO` del perfil, con su teléfono.
 
 ## Cerrar un ticket (botón "Cerrar")
 
 Martin lo enseñó el 09/10/2026 con el IM0005454444. Se cierran los tickets que ya están en "En validación por
-cliente" y cuya descripción trae los datos de contacto de quien lo levantó (Martin indica cuáles: p. ej. solo los de
-Carlos o Héctor). Un ticket a la vez.
+cliente" y cuya descripción trae los datos de contacto de quien lo levantó. La persona responsable indica cuáles
+(p. ej. solo los de ciertos contactos). Un ticket a la vez.
 
 1. **Abrir el ticket una sola vez.** Si ya hay una pestaña del mismo ticket, activarla; dos pestañas del mismo registro
    lo bloquean ("Función no disponible: el registro está siendo utilizado por De La Torre Vázquez") y la ventana de
@@ -232,7 +305,7 @@ Carlos o Héctor). Un ticket a la vez.
 6. **Aceptar** del cuadro. Responde "Registro de Incidente actualizado." y el ticket queda en Fase "Cierre", Estado
    "Cerrado", con fecha de cierre y las dos fechas de interrupción guardadas. No hay más pasos.
 7. Registrar el cierre en `09-historial-y-pendientes.md`.
-8. **Regla de Martin (20/10/2026): solo se cierra si el correo de respuesta ya salió.** Verificarlo en Outlook con la
+8. **Regla de Martin (20/10/2026), aplica a todos: solo se cierra si el correo de respuesta ya salió.** Verificarlo en Outlook con la
    búsqueda del SD en el ámbito "Sent Items" (campo `#topSearchInput` + botón "Search"; Enter no dispara la búsqueda).
    Si el SD solo aparece en Borradores, o no aparece en Enviados, no se cierra y se le avisa. Una respuesta de control
    (p. ej. SD0005726880) confirma que el índice responde. La lista de Enviados es virtual: solo muestra ~10 filas y no se
@@ -258,9 +331,10 @@ y verificar antes de Aceptar. `focus-webview` falla a veces con "Focus did not m
 
 - Los RF **no tienen** campos de interrupción de servicio: al pulsar "Cerrar" **no sale ningún cuadro**; el requerimiento
   pasa directo a Fase "Cierre", Estado "Cerrado". No hace falta la fecha del correo.
-- La descripción de los RF es el correo crudo del cliente o el texto del eBonding ("Nombre: … Correo: …"); el contacto
-  se verifica por el correo que aparece ahí (`sist2.mex@` Carlos, `callcenter@` Héctor, `cmanager@` Eduardo,
-  `sist.mex@` Alejandro). Si no trae correo, mirar la primera actividad de la mesa ("*** Datos del contacto del cliente ***").
+- La descripción de los RF es el correo crudo del cliente o el texto del eBonding ("Nombre: … Correo: …").
+  - El contacto se verifica por el correo que aparece ahí: `perfil_contacto <correo>` da la ficha del perfil. En Sojasa,
+    `sist2.mex@` es Carlos y `callcenter@` es Héctor.
+  - Si no trae correo, mirar la primera actividad de la mesa ("*** Datos del contacto del cliente ***").
 - Al cerrarse, el campo de estado deja de ser `input[name="instance/status"]`; leerlo por la etiqueta "Estado:".
 - **Refrescar la cola ("Actualizar", en el documento principal) antes de abrir cada ticket.** Si no, la lista queda
   desfasada una fila y el clic abre el ticket de abajo (pasó dos veces: se abrieron RF0001611800 y RF0001612320 en vez
@@ -318,7 +392,7 @@ actividades de los RF va 2 h adelantada respecto a CDMX.
 
 ## Los PM (registros de problema)
 
-Además de IM y RF, a `madelatorre` le pueden asignar **PM** (Problema). Los ayudantes `avance_candidatos` e `im_abrir`
+Además de IM y RF, a tu usuario le pueden asignar **PM** (Problema). Los ayudantes `avance_candidatos` e `im_abrir`
 solo filtran `IM|RF`: para ver los PM hay que buscar en la cola las filas `PM\d+`. `avance_abrir PM…` sí los abre.
 Lo aprendido al cerrar PM0001204794 el 13/11/2026:
 - **Campos de cierre** en la pestaña **"Investigación y resolución"** (`X95_t`). Hasta abrirla, sus `textarea` miden 0 px:
@@ -345,8 +419,8 @@ Lo aprendido al cerrar PM0001204794 el 13/11/2026:
   ventana "Seleccionar registros relacionados" en el iframe `popupFrame`. Si el campo trae texto, la ventana sale
   **filtrada** por ese texto; vaciarlo antes para ver el catálogo. Con una sola coincidencia, rellena directo sin
   ventana.
-- **Contacto:** la forma confiable es escribir el **nombre exacto del catálogo** (`Santoyo Nuñez, Eduardo`) y pulsar
-  su botón de relleno: con una sola coincidencia lo valida y trae el correo. Si el campo está vacío, el botón abre
+- **Contacto:** la forma confiable es escribir el **nombre exacto del catálogo** (el del perfil, p. ej.
+  `Santoyo Nuñez, Eduardo` en Sojasa) y pulsar su botón de relleno: con una sola coincidencia lo valida y trae el correo. Si el campo está vacío, el botón abre
   el formulario "Buscar información de contacto" (Apellido → Buscar → clic en la fila); ese "Buscar" a veces no
   responde al clic y la ventana se cierra con "Atrás".
 - **Estados** antes de resolver (14): Asignado, Categorizado, Diagnosticando, Dictaminando, En Espera de Acceso
@@ -375,30 +449,45 @@ Lo aprendido al cerrar PM0001204794 el 13/11/2026:
 | Trampa | Qué pasa | Qué hacer |
 |---|---|---|
 | **SQL en el texto** (`WHERE x = :y`, `INSERT INTO`, `STATUS='C'`) | El firewall de aplicaciones responde 403 a `detail.do?async=1`; sin mensaje en pantalla, el cliente web se cuelga (botones y ventanas dejan de responder, la pestaña no cierra) | Parafrasear antes de pegar ("comparaba la columna X contra el teléfono recibido"). Si ya pasó: `cmux browser <s> errors list` muestra el 403; `cmux browser <s> reload` recupera la sesión y las pestañas |
+| **RF con la ficha de actividades corrida** (30/11/2026, RF0001620431, en Análisis) | `_rf_actividad` y `avance_poner` fallan con «Element "#X232FillButton" not found» o «falló la lista de tipos»: en ese RF el tipo es `X233`, visible `X234`, el texto `X239` y el próximo comentario `X246` (todo uno más) | Buscar los campos por nombre: tipo = `input[name="var/rm.activity"]` que tenga `FillButton`, texto = `var/update.action/update.action`, visible = `instance/cust.visible`, próximo = `instance/proxcomentario`. Lo demás del RF (Cumplido, asistente, validación) ya va por nombre o etiqueta y funcionó igual |
 | Webview sin foco | Tras varios Tab el foco sale del webview y algunos botones no reaccionan | `cmux browser <s> focus-webview` antes de guardar |
 | Ventana que tarda | Con el servidor lento, la ventana de búsqueda tarda >3 s; leer la lista antes de tiempo da la lista de la ventana anterior | Esperar a que `popupFrame` sea visible y tenga filas |
-| Contacto con "Noc" | El ticket trae "Santoyo Noc, Eduardo" | Elegir "Santoyo Nuñez, Eduardo" |
+| Contacto mal escrito en el catálogo | El ticket trae una variante (en Sojasa, "Santoyo Noc, Eduardo") | Elegir la ficha correcta del perfil (`perfil_contacto`) |
 | Estado equivocado | Se guardó "Seguridad en Zona" por contar posiciones con el teclado | Elegir por clic en la opción; verificar el valor antes de Guardar |
 | Aviso "Indique el código de cierre" (u otro campo) al dar Siguiente | El servidor no recibió un combo que sí se veía lleno; al cerrar el aviso **vuelve a dibujar el asistente y vacía varios combos** (CI, Tipo de Solución, Desvío, Causa Raíz Axtel) | Cerrar el aviso ("Aceptar"), reponer **todos** los combos vacíos y **volver a elegir el combo que nombra el aviso** (clic en la lista + Tab + espera), verificar los 15 campos y volver a dar Siguiente; hasta 3–5 intentos (ver 5b) |
 | "Ingrese un teléfono correcto (10 dígitos)" (a veces el aviso solo dice "Error") | El contacto genérico trae un teléfono de 12 ceros, o el campo quedó con una coma al final (`5553441000,`) | Vaciar el campo, teclear exactamente 10 dígitos y Tab antes de Siguiente |
-| Lista de Elementos en 2 páginas | "Zoom - Error humano" está en la página 2 (filas 101–120); la página tarda en cargar | Dar "página siguiente" y esperar a que la paginación diga "101 a 120" antes de buscar la fila |
+| Lista de Elementos en varias páginas | Las listas vienen de 100 en 100 (en Sojasa, "Zoom - Error humano" está en la página 2, filas 101–120); la página tarda en cargar | Dar "página siguiente" y esperar a que cambie la paginación ("101 a 120") antes de buscar la fila. `_clic_fila_paginas` lo hace solo, hasta 5 páginas |
 - **Panel del navegador angosto (11/11/2026):** si el panel de cmux mide unos 300 px, la barra del SM solo muestra
   "Cancelar" y "»", y Guardar queda escondido: `sm_guardar` termina con "sin mensaje tras guardar" y no se guarda nada.
   Emular un ancho mayor sin tocar el panel: `cmux browser $SURF viewport 1440 900` y luego
   `B eval --script '(() => { window.dispatchEvent(new Event("resize")); return innerWidth; })()'` para que el SM se
   reacomode. Al terminar, `cmux browser $SURF viewport reset`.
 
-## Scripts (skill `sojasa-documentar-tickets`)
+## Scripts (skill `documentar-tickets-sm`, plugin `axtel-service-manager`)
 
-- `scripts/sm.sh`: ayudantes para `cmux browser` (iframe visible, botones por texto, combos, ventanas de búsqueda,
-  textos, esperas, mensaje de confirmación).
-- `scripts/documentar_im.sh`: el flujo por fases. IM: `im_abrir`, `im_actividades`, `im_resolver`, `im_validacion`.
-  RF: `im_abrir`, `rf_actividades`, `rf_resolver`, `rf_validacion`.
-- `scripts/nota_a_archivos.py`: convierte la nota del ticket en los 4 archivos de texto y avisa de patrones SQL.
-- `scripts/notas.sh`: leer una nota por título y marcarla con ✅.
-- `sm.sh` también trae `sm_cerrar_pestana ID` / `sm_cerrar_pestanas_tickets` (cerrar pestañas al terminar).
-- `avance_generico.sh` + `avance_generico.txt`: Avance al Cliente genérico (tres veces al día) para los tickets de
-  madelatorre en Diagnosticando/Análisis: `avance_candidatos`, `avance_abrir`, `avance_datos`, `avance_hoy`, `avance_lote`.
+Requisitos: macOS con zsh, Python 3, `cmux` (navegador integrado) y, si los textos están en Notas, permiso de
+automatización para la app Notas.
+
+- **`scripts/config.sh`:** carga el usuario y el perfil.
+  - Configuración: `sm_config`, `sm_perfiles`, `sm_cargar_perfil`.
+  - Contactos: `perfil_contacto`.
+  - Textos: `ticket_pendientes`, `ticket_texto`, `ticket_marcar` (de Notas o de archivos).
+- **`scripts/sm.sh`:** ayudantes para `cmux browser`:
+  - iframe visible, botones por texto, combos, ventanas de búsqueda, textos, esperas y mensaje de confirmación;
+  - `sm_titulo` y `sm_verificar_cliente`;
+  - `sm_cerrar_pestana ID` / `sm_cerrar_pestanas_tickets` para cerrar pestañas al terminar.
+- **`scripts/documentar_im.sh`:** el flujo por fases.
+  - IM: `im_abrir`, `im_actividades`, `im_resolver`, `im_validacion`, `im_cerrar`.
+  - RF: `im_abrir`, `rf_actividades`, `rf_resolver`, `rf_validacion`.
+- **`scripts/nota_a_archivos.py`:** convierte el texto del ticket en los 4 archivos.
+  - Avisa de patrones SQL, de secciones faltantes y de un título con otro ID.
+- **`scripts/notas.sh`:** leer, listar pendientes y marcar con ✅ las notas de la Mac.
+- **`scripts/lote.sh`:** documenta varios IM/RF seguidos (`RF… IM…:axtel IM…:cliente`).
+  - Toma el contacto del perfil por el correo del texto.
+  - Se detiene ante cualquier aviso.
+- **`scripts/avance_generico.sh` + `avance_generico.txt`:** Avance al Cliente genérico para los tickets del usuario
+  en Diagnosticando/Análisis: `avance_candidatos`, `avance_abrir`, `avance_datos`, `avance_hoy`, `avance_lote`.
+- **`perfiles/`:** `usuario.ejemplo.env`, `plantilla.env` y los perfiles de proyecto (`sojasa.env`).
 
 ## Lo aprendido el 10/11/2026 (cierre masivo por el acuerdo del 28/10)
 
@@ -424,7 +513,8 @@ Ese día se cerraron 23 tickets. Lo que falló y cómo se resolvió:
 - **RF "Cumplido":** elegirlo, Tab y 6 s antes de Guardar (la primera vez abrió el asistente solo en el 2.º intento). En el
   asistente el contacto puede quedar con una sola letra ("s"): vaciar el campo, teclear el nombre exacto y el botón de relleno.
 - **`Generic Contacto, Compañía`:** la búsqueda por apellido no devolvió filas (el botón Buscar no responde). Se usó
-  `Santoyo Nuñez, Eduardo` como contacto que confirma el cierre.
+  el contacto por defecto del proyecto (`SM_CONTACTO_DEFECTO`; en Sojasa, `Santoyo Nuñez, Eduardo`) como contacto que
+  confirma el cierre.
 - **Fechas de cierre:** con correo enviado, el fin de la interrupción es la hora del envío; en los cerrados por acuerdo, la hora
   del cierre; si hubo solución sin correo, la Fecha Resuelto de la ficha.
 

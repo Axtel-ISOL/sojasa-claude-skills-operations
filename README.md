@@ -10,6 +10,9 @@ atienda los tickets del proyecto **Sojasa / Centro de la Columna Vertebral** igu
 
 Creado el 06/10/2026 a partir de las sesiones de trabajo de agosto a octubre de 2026.
 
+Desde el 15/12/2026 trae también un plugin **genérico** para documentar tickets en el **Service Manager de Axtel** en
+**cualquier proyecto**: `axtel-service-manager` (ver "Para otros proyectos").
+
 ## Contenido
 
 ```
@@ -26,13 +29,17 @@ sojasa-claude-skills/
 │   ├── 06-zoom-ai-studio.md      editar, exportar e importar skills de los agentes virtuales
 │   ├── 07-despliegue.md          cómo llega cada repo a producción y cómo se verifica
 │   ├── 08-reglas.md              lo que nunca se hace y lo que siempre se hace
-│   └── 09-historial-y-pendientes.md   tickets atendidos y pendientes abiertos
-├── plugins/sojasa-soporte/       plugin de Claude Code con las skills
-│   ├── .claude-plugin/plugin.json
-│   └── skills/<skill>/SKILL.md (+ scripts/ y references/)
+│   ├── 09-historial-y-pendientes.md   tickets atendidos y pendientes abiertos
+│   └── 10-service-manager.md     documentar tickets en el Service Manager (genérica, cualquier proyecto)
+├── plugins/
+│   ├── sojasa-soporte/           plugin con las skills del proyecto Sojasa
+│   │   ├── .claude-plugin/plugin.json
+│   │   └── skills/<skill>/SKILL.md (+ scripts/ y references/)
+│   └── axtel-service-manager/    plugin genérico: documentar tickets en el Service Manager
+│       └── skills/documentar-tickets-sm/  SKILL.md, scripts/, references/ y perfiles/ (uno por proyecto)
 ├── .claude-plugin/marketplace.json   marketplace local "sojasa" (para instalar como plugin)
 └── scripts/
-    ├── instalar.sh               instala las skills en ~/.claude/skills o en un repo
+    ├── instalar.sh               instala las skills en ~/.claude/skills o en un repo (--plugin para uno solo)
     ├── empaquetar.sh             genera zips en dist/ (otra cuenta, Claude.ai, compartir)
     └── sincronizar_referencias.sh  copia docs/ a references/ de cada skill
 ```
@@ -49,8 +56,48 @@ sojasa-claude-skills/
 | `sojasa-entregables` | Redactar Correo, Comunicación con cliente, Log técnico y Validación y Cierre |
 | `sojasa-reporte` | Dada la fecha de un reporte: todas las llamadas y chats del bot de ese día desde la API de Zoom, cruzados con los logs de la API; estadística del día y porcentaje que representan los casos reportados, con criterio para clasificarlos |
 | `sojasa-correos-outlook` | Crear los correos como **borradores** en Outlook con "Plantilla SOJASA" (nunca enviarlos) |
+| `documentar-tickets-sm` (plugin `axtel-service-manager`) | "Documentar" en el Service Manager: actividades, asistente, En validación por cliente, cierre y Avance al Cliente. Para Sojasa usa el perfil `sojasa` |
 
 Cada skill funciona sola: trae sus `references/` (copias de `docs/`) y sus scripts.
+
+## Para otros proyectos: documentar en el Service Manager
+
+El plugin `axtel-service-manager` sirve para cualquier proyecto o cliente cuyos tickets (IM, RF, PM) se lleven en el
+Service Manager de Axtel. No trae nada de Sojasa en los scripts. Lo que cambia por persona y por proyecto va en dos
+archivos.
+
+1. **Instalarlo:**
+   - **Solo este plugin:**
+     ```bash
+     claude plugin marketplace add <ruta o org/repo del kit>
+     ```
+     ```bash
+     claude plugin install axtel-service-manager@sojasa
+     ```
+   - **O por copia:**
+     ```bash
+     ./scripts/instalar.sh --plugin axtel-service-manager
+     ```
+2. **Tu configuración**, una vez por persona: `~/.config/documentar-sm/usuario.env`, a partir de
+   `perfiles/usuario.ejemplo.env`. Lleva:
+   - tu usuario del SM;
+   - el proyecto por defecto;
+   - de dónde salen los textos: Notas de la Mac o una carpeta de archivos.
+3. **El perfil de tu proyecto**, una vez por proyecto: `perfiles/<proyecto>.env`, a partir de `perfiles/plantilla.env`.
+   Lleva:
+   - el cliente como aparece en el Título;
+   - la trayectoria y los elementos del asistente, copiados exactos del SM;
+   - los contactos del catálogo con correo y teléfono.
+
+   Dónde guardarlo:
+   - en el kit, para compartirlo con el equipo;
+   - o en `~/.config/documentar-sm/perfiles/`, solo para ti.
+4. **Pedirle a Claude "documenta el IM…"**:
+   - la skill carga la configuración;
+   - si falta algo, pregunta y arma los archivos;
+   - sigue `docs/10-service-manager.md`.
+
+Requisitos: macOS con zsh, Python 3 y `cmux` (su navegador integrado, con la sesión del SM iniciada por la persona).
 
 ## Instalación
 
@@ -108,6 +155,10 @@ Todo es markdown. Leer en este orden:
 Los `SKILL.md` son las recetas paso a paso.
 
 ## Mantenimiento
+
+- **Perfiles de proyecto** (`plugins/axtel-service-manager/skills/documentar-tickets-sm/perfiles/*.env`):
+  - son datos que leen los scripts y se editan ahí mismo;
+  - no llevan secretos ni datos de usuarios finales.
 
 - **La fuente de verdad es `docs/`:**
   1. editar ahí;

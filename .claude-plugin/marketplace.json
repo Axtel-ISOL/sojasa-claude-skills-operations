@@ -3,12 +3,17 @@
   "owner": {
     "name": "Martin De La Torre Vázquez"
   },
-  "description": "Skills y documentación para el soporte del proyecto Sojasa (Centro de la Columna Vertebral) de Axtel/Alestra.",
+  "description": "Skills del equipo: soporte del proyecto Sojasa (Centro de la Columna Vertebral) y documentación de tickets en el Service Manager de Axtel para cualquier proyecto.",
   "plugins": [
     {
       "name": "sojasa-soporte",
       "source": "./plugins/sojasa-soporte",
       "description": "Skills para dar soporte al agente virtual, la API de citas, el dashboard y las campañas de Sojasa (Centro de la Columna Vertebral)."
+    },
+    {
+      "name": "axtel-service-manager",
+      "source": "./plugins/axtel-service-manager",
+      "description": "Documentar tickets IM, RF y PM en el Service Manager de Axtel (cualquier proyecto), con perfiles por proyecto."
     }
   ]
 }
