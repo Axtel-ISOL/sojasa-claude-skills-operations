@@ -1,6 +1,8 @@
 {
   "name": "sojasa-soporte",
-  "description": "Soporte del proyecto Sojasa (Centro de la Columna Vertebral): contexto y repos, flujo de tickets, diagnóstico, Zoom AI Studio, despliegue, entregables al cliente y borradores en Outlook.",
-  "version": "1.0.0",
-  "author": { "name": "Martin De La Torre Vázquez" }
+  "description": "Soporte del proyecto Sojasa (Centro de la Columna Vertebral): contexto y repos, flujo de tickets, diagnóstico, Zoom AI Studio, despliegue, entregables al cliente y borradores en Outlook. La documentación en el Service Manager está en el plugin axtel-service-manager (perfil sojasa).",
+  "version": "1.1.0",
+  "author": {
+    "name": "Martin De La Torre Vázquez"
+  }
 }

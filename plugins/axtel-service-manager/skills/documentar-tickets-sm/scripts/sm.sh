@@ -1,6 +1,6 @@
 #!/bin/zsh
-# Ayudantes para el Service Manager de Axtel en el navegador de cmux.
-# Uso: source sm.sh ; SURF=surface:2
+# Ayudantes para el Service Manager de Axtel en el navegador de cmux (sirven para cualquier proyecto).
+# Uso: export SURF=surface:N ; source config.sh ; source sm.sh
 SURF=${SURF:-surface:2}
 B() { cmux browser "$SURF" "$@"; }
 
@@ -85,7 +85,17 @@ sm_texto() { # $1=id $2=archivo con el texto
   echo "texto $1: $(B eval --script "(() => document.getElementById('$1').value.length)()") caracteres"
 }
 
-sm_captura() { B frame main >/dev/null; B screenshot --out "/tmp/sojasa-cap/$1.png" >/dev/null; echo "/tmp/sojasa-cap/$1.png"; }
+sm_captura() { local d=${SM_CAP:-/tmp/documentar-sm}; mkdir -p "$d"; B frame main >/dev/null; B screenshot --out "$d/$1.png" >/dev/null; echo "$d/$1.png"; }
+
+# Título del ticket de la pestaña visible (instance/brief.description). Vacío si no se encuentra.
+sm_titulo() { B frame main >/dev/null; B eval --script '(() => { for (const f of document.querySelectorAll("iframe")) { try { const d=f.contentDocument; if (d && f.getBoundingClientRect().width>50) { const i=d.querySelector("input[name=\"instance/brief.description\"]"); if (i) return i.value; } } catch(e){} } return ""; })()' | tr -d '"'; }
+# Avisa si el Título no trae el cliente del perfil cargado (SM_CLIENTE_PATRON): evita resolver con el perfil equivocado.
+sm_verificar_cliente() {
+  [ -z "$SM_CLIENTE_PATRON" ] && return 0
+  local t=$(sm_titulo); [ -z "$t" ] && return 0
+  if echo "$t" | grep -qiE "$SM_CLIENTE_PATRON"; then echo "cliente: $t (perfil $SM_PERFIL)"
+  else echo "AVISO: el Título «$t» no coincide con el perfil $SM_PERFIL ($SM_CLIENTE_PATRON). Carga el perfil correcto (sm_cargar_perfil …) antes de resolver."; fi
+}
 
 # --- versiones con espera ---
 sm_popup_visible() { B frame main >/dev/null; B eval --script '(() => [...document.querySelectorAll("button")].some(x=>x.innerText.trim()==="Cancelar" && x.getBoundingClientRect().width>0 && x.getBoundingClientRect().y>300))()'; }
@@ -131,7 +141,7 @@ sm_combo2() { # $1=id $2=texto
   echo "combo2 $1 = $(sm_val $1)"
 }
 # contacto: formulario de búsqueda por apellido y clic en la fila
-sm_contacto() { # $1=apellido a buscar $2=texto exacto de la fila
+sm_contacto() { # (navegador) $1=apellido a buscar $2=texto exacto de la fila. No confundir con perfil_contacto de config.sh
   B click --selector "#X101FillButton" >/dev/null
   for i in $(seq 1 20); do [ "$(sm_popup_visible | tr -d '"')" = "true" ] && break; sleep 1; done
   B frame selector --selector "#popupFrame" >/dev/null; B fill --selector "#X5" --text "$1" >/dev/null

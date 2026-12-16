@@ -1,22 +1,25 @@
 #!/bin/zsh
-# Avance al Cliente genérico ("seguimos trabajando…") para los tickets de madelatorre que están en
-# Diagnosticando (IM) o Análisis (RF). Rutina pedida por Martin el 16/10/2026: una corrida al inicio del día,
-# otra a las 16:00 y otra a las 19:00, de lunes a viernes. Navegador integrado de cmux con el SM ya con sesión.
+# Avance al Cliente genérico ("seguimos trabajando…") para los tickets asignados a tu usuario del SM (SM_USUARIO)
+# que están en Diagnosticando (IM) o Análisis (RF). No depende del proyecto: recorre toda tu cola.
+# Rutina nacida en Sojasa (16/10/2026): al inicio del día, 16:00 y 19:00, de lunes a viernes; cada proyecto acuerda
+# la suya. Navegador integrado de cmux con el SM ya con sesión.
 #
 # Uso (zsh):
 #   export SURF=surface:N            # pestaña de smportal.axtel.mx
-#   source sm.sh; source documentar_im.sh; source avance_generico.sh
+#   source config.sh; source sm.sh; source documentar_im.sh; source avance_generico.sh
 #   avance_candidatos                                  # ID|Estado|Descripción (solo lectura)
 #   avance_lote "16/10/2026 16:00:00" "17/10/2026 19:00" IM… RF…   # prox. comentario, fecha estimada, tickets
 #   avance_lote "…" "…" $(avance_candidatos | cut -d'|' -f1)       # todos los candidatos
-# Variables: AV_USUARIO (madelatorre), AV_ESTADOS (Diagnosticando|Análisis), AV_OMITIR="IM… RF…" (no tocar),
-#            AV_DESDE="HH:MM" (si ya hay un Avance al Cliente de hoy a esa hora o después, se omite el ticket).
-AV_DIR=${AV_DIR:-"$(cd "$(dirname "${(%):-%x}")" 2>/dev/null && pwd)"}
-[ -f "$AV_DIR/avance_generico.txt" ] || AV_DIR=~/Developer/axtel/axte-v2/sojasa-claude-skills/plugins/sojasa-soporte/skills/sojasa-documentar-tickets/scripts
-AV_PLANTILLA="$AV_DIR/avance_generico.txt"
-AV_USUARIO=${AV_USUARIO:-madelatorre}
+# Variables: AV_USUARIO (= SM_USUARIO), AV_ESTADOS (Diagnosticando|Análisis), AV_OMITIR="IM… RF…" (no tocar),
+#            AV_DESDE="HH:MM" (si ya hay un Avance al Cliente de hoy a esa hora o después, se omite el ticket),
+#            SM_AVANCE_PLANTILLA (texto propio; por defecto avance_generico.txt),
+#            SM_COL_ESTADO/SM_COL_ASIGNADO/SM_COL_DESC (columnas de la cola contadas desde el ID: 3/4/5 en la
+#            vista "Servicios Colaboración"; cambiarlas si tu vista tiene otro orden).
+AV_DIR=${AV_DIR:-${SM_SCRIPTS:-"$(cd "$(dirname "${(%):-%x}")" 2>/dev/null && pwd)"}}
+AV_PLANTILLA=${SM_AVANCE_PLANTILLA:-"$AV_DIR/avance_generico.txt"}
+AV_USUARIO=${AV_USUARIO:-$SM_USUARIO}
 AV_ESTADOS=${AV_ESTADOS:-"Diagnosticando|Análisis"}
-CAP=${CAP:-/tmp/sojasa-cap}; mkdir -p "$CAP"
+CAP=${CAP:-${SM_CAP:-/tmp/documentar-sm}}; mkdir -p "$CAP"
 HOY=${HOY:-$(date +%d/%m/%Y)}
 
 # cmux eval imprime cadenas tal cual; si el resultado es JSON lo normaliza, si no lo deja igual
@@ -41,9 +44,10 @@ sm_cola_tab() {
 
 # tickets de la cola asignados a AV_USUARIO en AV_ESTADOS: ID|Estado|Descripción
 avance_candidatos() {
+  [ -z "$AV_USUARIO" ] && { echo "ABORTO: sin usuario del SM (SM_USUARIO en ~/.config/documentar-sm/usuario.env o AV_USUARIO)"; return 1; }
   sm_cola_tab
   B frame main >/dev/null
-  B eval --script "(() => { const out=[]; for (const f of document.querySelectorAll('iframe')) { try { const d=f.contentDocument; if(!d || f.getBoundingClientRect().width<50) continue; for (const r of d.querySelectorAll('tr')) { const c=[...r.querySelectorAll('td')].map(td=>td.innerText.replace(/\s+/g,' ').trim()).filter(Boolean); const i=c.findIndex(x=>/^(IM|RF)\d{10}$/.test(x)); if(i<0) continue; const id=c[i], estado=c[i+3]||'', asig=c[i+4]||'', desc=c[i+5]||''; if(asig==='$AV_USUARIO' && /^($AV_ESTADOS)$/.test(estado)) out.push(id+'|'+estado+'|'+desc); } } catch(e){} } return [...new Set(out)].join('\n'); })()" | _av_json
+  B eval --script "(() => { const out=[]; for (const f of document.querySelectorAll('iframe')) { try { const d=f.contentDocument; if(!d || f.getBoundingClientRect().width<50) continue; for (const r of d.querySelectorAll('tr')) { const c=[...r.querySelectorAll('td')].map(td=>td.innerText.replace(/\s+/g,' ').trim()).filter(Boolean); const i=c.findIndex(x=>/^(IM|RF)\d{10}$/.test(x)); if(i<0) continue; const id=c[i], estado=c[i+${SM_COL_ESTADO:-3}]||'', asig=c[i+${SM_COL_ASIGNADO:-4}]||'', desc=c[i+${SM_COL_DESC:-5}]||''; if(asig==='$AV_USUARIO' && /^($AV_ESTADOS)$/.test(estado)) out.push(id+'|'+estado+'|'+desc); } } catch(e){} } return [...new Set(out)].join('\n'); })()" | _av_json
 }
 
 # activa la pestaña del SM cuyo título contenga el ID (si existe). Imprime ok|no

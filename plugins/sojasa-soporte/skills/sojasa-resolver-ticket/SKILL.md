@@ -33,7 +33,8 @@ en `references/09-historial-y-pendientes.md`. Skills relacionadas:
    - Causa raíz en una frase.
 3b. **Avance al Cliente primero** (regla del 15/10/2026). Antes de aplicar la solución:
    1. llenar en el Service Manager el "Avance al Cliente" con lo diagnosticado (formato en la skill
-      `sojasa-entregables`; pasos del Service Manager en la skill `sojasa-documentar-tickets`);
+      `sojasa-entregables`; pasos del Service Manager en la skill `documentar-tickets-sm` del plugin
+      `axtel-service-manager`, perfil `sojasa`);
    2. **no guardar**: mostrar el texto a Martin y esperar su OK;
    3. con su OK, guardar llenando "Próximo comentario" con la fecha del siguiente avance.
 4. **Proponer.** Explicar la causa y la corrección (u opciones A/B con recomendación) y dónde va:

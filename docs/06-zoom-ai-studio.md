@@ -274,3 +274,23 @@ Ver `05-diagnostico.md`. Puntos clave:
 - `/virtual_agent/report/*` solo trae chats cerrados, unas 24 h después de iniciados.
 - Si un ID no aparece en la API, buscarlo en la interfaz: Análisis e informes → Agentes virtuales → Informes →
   Detalles de conversación.
+
+## Importar flujos como borrador por script (03/12/2026, plan 60+)
+
+Martin pidió que Claude importara los 12 flujos de voz. Lo que funcionó (Centro de administración → Centro de contacto →
+Flujos, subcuenta SOJASA MEXICO SC):
+
+- Botón "…" de la fila: `button[aria-label="Más opciones para <flujo>"]` (los nombres se parten en dos renglones según el
+  ancho; no buscar la fila por texto). Esperar a que la fila quede quieta y visible antes del clic real.
+- El menú ("Administrar punto de entrada", "Importar flujo", "Eliminar") deja copias viejas en el DOM: usar la opción
+  "Importar flujo" más cercana al botón. Nunca "Eliminar".
+- El cuadro trae "Importar como borrador actual de un flujo existente" marcado (`[aria-checked]`) y el nombre del flujo
+  en un input deshabilitado: verificar que sea el flujo correcto antes de cargar el archivo. Si ya hay un borrador,
+  avisa que lo sobrescribe y archiva.
+- Archivo: gzip+base64 → `DecompressionStream` en la página, comparar sha256, `DataTransfer` al `input[type=file]` y
+  evento `change`. Luego "Importar" (el botón de abajo) y "Cancelar" para cerrar.
+- Verificar por API: la versión nueva queda `draft` con la descripción puesta; exportarla y comparar nodos y
+  transiciones contra el archivo.
+- **Problemas:** el cuadro conserva el flujo de la importación anterior y la pestaña se cuelga ("loading") tras 3–4
+  importaciones. Una pestaña nueva por importación (`cmux browser open …/cci/index/admin#/admin-studios`, filtrar,
+  importar, `cmux close-surface`) funcionó siempre. Martin y el script no deben usar la misma pestaña a la vez.

@@ -4,17 +4,16 @@
 # edita ahí y vuelve a correr este script.
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
-SKILLS="$RAIZ/plugins/sojasa-soporte/skills"
 
-# skill: documentos o carpetas (terminan en /) de docs/ que necesita
+# plugin/skill: documentos o carpetas (terminan en /) de docs/ que necesita
 MAPA="
-sojasa-contexto: 01-proyecto-y-cliente.md 02-repos.md repos/ 08-reglas.md
-sojasa-resolver-ticket: 03-forma-de-trabajo.md 08-reglas.md 09-historial-y-pendientes.md
-sojasa-diagnostico: 05-diagnostico.md 02-repos.md repos/
-sojasa-zoom-ai-studio: 06-zoom-ai-studio.md
-sojasa-despliegue: 07-despliegue.md 02-repos.md repos/
-sojasa-entregables: 04-entregables.md
-sojasa-documentar-tickets: 10-service-manager.md 08-reglas.md
+sojasa-soporte/sojasa-contexto: 01-proyecto-y-cliente.md 02-repos.md repos/ 08-reglas.md
+sojasa-soporte/sojasa-resolver-ticket: 03-forma-de-trabajo.md 08-reglas.md 09-historial-y-pendientes.md
+sojasa-soporte/sojasa-diagnostico: 05-diagnostico.md 02-repos.md repos/
+sojasa-soporte/sojasa-zoom-ai-studio: 06-zoom-ai-studio.md
+sojasa-soporte/sojasa-despliegue: 07-despliegue.md 02-repos.md repos/
+sojasa-soporte/sojasa-entregables: 04-entregables.md
+axtel-service-manager/documentar-tickets-sm: 10-service-manager.md
 "
 
 copiar_md() {  # copiar_md <origen relativo a docs> <destino>
@@ -23,9 +22,11 @@ copiar_md() {  # copiar_md <origen relativo a docs> <destino>
     cat "$RAIZ/docs/$1"; } > "$2"
 }
 
-echo "$MAPA" | while IFS=: read -r skill docs; do
-  [ -z "$skill" ] && continue
-  destino="$SKILLS/$skill/references"
+echo "$MAPA" | while IFS=: read -r ruta docs; do
+  [ -z "$ruta" ] && continue
+  plugin="${ruta%%/*}"; skill="${ruta#*/}"
+  destino="$RAIZ/plugins/$plugin/skills/$skill/references"
+  [ -d "$RAIZ/plugins/$plugin/skills/$skill" ] || { echo "✗ no existe plugins/$plugin/skills/$skill" >&2; exit 1; }
   rm -rf "$destino"; mkdir -p "$destino"
   for doc in $docs; do
     if [ -d "$RAIZ/docs/$doc" ]; then
@@ -35,5 +36,5 @@ echo "$MAPA" | while IFS=: read -r skill docs; do
       copiar_md "$doc" "$destino/$doc"
     fi
   done
-  echo "✓ $skill ← $docs"
+  echo "✓ $ruta ← $docs"
 done

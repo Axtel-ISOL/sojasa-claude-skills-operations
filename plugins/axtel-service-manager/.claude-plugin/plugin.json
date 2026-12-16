@@ -1,0 +1,6 @@
+{
+  "name": "axtel-service-manager",
+  "description": "Documentar tickets IM, RF y PM en el Service Manager de Axtel para cualquier proyecto: actividades, asistente de resolución, validación, cierre y Avance al Cliente, con un perfil por proyecto y la configuración de cada persona.",
+  "version": "1.0.0",
+  "author": { "name": "Martin De La Torre Vázquez" }
+}

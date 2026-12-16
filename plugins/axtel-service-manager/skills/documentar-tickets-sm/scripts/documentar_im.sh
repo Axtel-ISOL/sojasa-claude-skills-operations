@@ -1,13 +1,15 @@
 #!/bin/zsh
-# Flujo completo para documentar un IM resuelto en el Service Manager (navegador de cmux).
-# Uso: source sm.sh; source documentar_im.sh
-#   im_abrir IM0005458484
-#   im_actividades IM0005458484
-#   im_resolver IM0005458484 axtel|cliente "Santoyo Noc, Eduardo" 5553441000 correo@...
+# Flujo completo para documentar un IM o RF resuelto en el Service Manager (navegador de cmux). Sirve para cualquier
+# proyecto: trayectoria, elementos, causa raíz y contactos salen del perfil cargado con config.sh.
+# Uso: source config.sh; source sm.sh; source documentar_im.sh
+#   im_abrir IM0000000000
+#   im_actividades IM0000000000
+#   im_resolver IM0000000000 axtel|cliente "<Ficha exacta del catálogo>" <tel 10 dígitos> <correo> ["<Solución>"]
 #   im_validacion
 # Cada fase imprime verificaciones; si algo no cuadra, se detiene.
-CAP=/tmp/sojasa-cap
+CAP=${SM_CAP:-/tmp/documentar-sm}; mkdir -p "$CAP"
 HOY=$(date +%d/%m/%Y)
+SM_HORA_PROX=${SM_HORA_PROX:-19:00:00}
 
 _clic_fila() { # $1=texto exacto; espera ventana, clic, espera cierre
   if ! sm_espera_popup; then echo "sin ventana para '$1'"; return 1; fi
@@ -16,11 +18,24 @@ _clic_fila() { # $1=texto exacto; espera ventana, clic, espera cierre
   if [ -z "$lid" ]; then echo "no hallé la fila '$1'"; return 1; fi
   B frame selector --selector "#popupFrame" >/dev/null; B click --selector "#$lid" >/dev/null; sm_espera_sin_popup; sleep 2; echo "fila -> '$1'"
 }
-_pagina_siguiente() {
+# primera fila de la página actual de la ventana de búsqueda ("101 a 120 de 120" → 101)
+_pagina_primera() { B frame main >/dev/null; B eval --script '(() => (document.getElementById("popupFrame").contentDocument.body.innerText.match(/(\d+) a \d+ de \d+/)||["",""])[1])()' | tr -d '"'; }
+_pagina_siguiente() { # avanza una página; 0 si cambió, 1 si no hay más o no cambió en 15 s
+  local antes=$(_pagina_primera)
   B frame main >/dev/null
   local nid=$(B eval --script '(() => { const d=document.getElementById("popupFrame").contentDocument; const e=d.querySelector(".x-tbar-page-next"); if(!e) return ""; const t=e.closest("button")||e; if(!t.id) t.id="tmpPagNext"; return t.id; })()' | tr -d '"')
-  [ -n "$nid" ] && { B frame selector --selector "#popupFrame" >/dev/null; B click --selector "#$nid" >/dev/null; }
-  for i in $(seq 1 15); do B frame main >/dev/null; local pag=$(B eval --script '(() => (document.getElementById("popupFrame").contentDocument.body.innerText.match(/(\d+) a \d+ de \d+/)||["",""])[1])()' | tr -d '"'); [ "$pag" = "101" ] && break; sleep 1; done
+  [ -z "$nid" ] && return 1
+  B frame selector --selector "#popupFrame" >/dev/null; B click --selector "#$nid" >/dev/null
+  local pag; for i in $(seq 1 15); do pag=$(_pagina_primera); [ -n "$pag" ] && [ "$pag" != "$antes" ] && return 0; sleep 1; done
+  return 1
+}
+# clic en la fila con ese texto, recorriendo páginas (las listas largas vienen de 100 en 100)
+_clic_fila_paginas() {
+  local p; for p in 1 2 3 4 5; do
+    _clic_fila "$1" && return 0
+    _pagina_siguiente || { _clic_fila "$1"; return $?; }
+  done
+  return 1
 }
 _errores_pantalla() {
   B frame main >/dev/null
@@ -41,6 +56,7 @@ im_abrir() {
   local T; for i in $(seq 1 25); do T=$(B get title); case "$T" in *"$IM"*) break;; esac; sleep 1; done; echo "título: $T"
   sleep 2; sm_frame X195 >/dev/null
   B eval --script "(() => { const g=id=>{const e=document.getElementById(id); return e?e.value:null}; const rel=[...document.querySelectorAll('input')].find(i=>/SD\d{10}/.test(i.value)); const idinc=[...document.querySelectorAll('input')].find(i=>/^IM\d{10}\$/.test(i.value)); const pc=[...document.querySelectorAll('input')].filter(i=>/contact/i.test(i.name||'')).map(i=>i.name+'='+i.value); return JSON.stringify({im: idinc&&idinc.value, relacionado: rel&&rel.value, estado:g('X46'), personaContacto: pc, datosContacto:(g('X195')||'').split('Datos de contacto:')[1]}, null, 1); })()"
+  sm_verificar_cliente
 }
 
 # ---- Fase 2: las tres actividades
@@ -58,9 +74,9 @@ _actividad() { # $1=tipo $2=archivo $3=prox opcional
 im_actividades() {
   local IM=$1
   sm_frame X515_t >/dev/null; B scroll-into-view --selector "#X515_t" >/dev/null; B click --selector "#X515_t" >/dev/null; sleep 2
-  echo "== Comunicación con Cliente"; _actividad "Comunicación con Cliente" $CAP/$IM-cliente.txt "$HOY 19:00:00" || return 1
+  echo "== Comunicación con Cliente"; _actividad "Comunicación con Cliente" $CAP/$IM-cliente.txt "$HOY $SM_HORA_PROX" || return 1
   echo "== Log Técnico"; _actividad "Log Técnico" $CAP/$IM-log.txt || return 1
-  echo "== Validación y Cierre"; _actividad "Comunicación de Validación y Cierre" $CAP/$IM-cierre.txt "$HOY 19:00:00" || return 1
+  echo "== Validación y Cierre"; _actividad "Comunicación de Validación y Cierre" $CAP/$IM-cierre.txt "$HOY $SM_HORA_PROX" || return 1
   echo "== actividades"; sm_actividades 4
   echo "== errores navegador"; B errors list 2>&1 | tail -2
 }
@@ -70,8 +86,12 @@ _im_tel_limpio() { # deja X105 con exactamente los 10 dígitos de $1 (el SM rech
   local v=$(sm_val X105 | tr -d '"'); local d=$(echo "$v" | tr -cd '0-9')
   if [ "$v" != "$d" ] || [ ${#d} -ne 10 ]; then B fill --selector "#X105" --text "" >/dev/null; B type --selector "#X105" --text "$1" >/dev/null; B press Tab >/dev/null; sleep 1; echo "teléfono corregido: '$v' -> $(sm_val X105)"; fi
 }
-im_resolver() { # $1=IM $2=axtel|cliente $3=contacto exacto del catálogo $4=teléfono $5=correo
+im_resolver() { # $1=IM $2=axtel|cliente $3=contacto exacto del catálogo $4=teléfono $5=correo [$6=Solución]
   local IM=$1 CRIT=$2 CONTACTO=$3 TEL=$4 MAIL=$5 SOL_OVERRIDE=$6
+  case "$CRIT" in axtel|cliente) ;; *) echo "ABORTO: el criterio debe ser axtel o cliente (llegó '$CRIT')"; return 1;; esac
+  sm_perfil_completo || return 1
+  [ -f "$CAP/$IM-comentarios.txt" ] || { echo "ABORTO: falta $CAP/$IM-comentarios.txt (correr nota_a_archivos.py)"; return 1; }
+  echo "perfil $SM_PERFIL: trayectoria=$SM_TRAYECTORIA elemento=$( [ "$CRIT" = cliente ] && echo "$SM_ELEMENTO_CLIENTE" || echo "$SM_ELEMENTO_AXTEL") causa raíz=$SM_CAUSA_RAIZ"
   B focus-webview >/dev/null 2>&1
   sm_frame X46 >/dev/null; B scroll-into-view --selector "#X46" >/dev/null; B click --selector "#X46Button" >/dev/null; sleep 1.5
   local it=$(B eval --script '(() => { const p=document.getElementById("X46Popup_div"); const it=[...p.querySelectorAll(".x-combo-list-item")].find(e=>e.innerText.trim()==="Resuelto"); return it?it.id:""; })()' | tr -d '"')
@@ -92,15 +112,15 @@ im_resolver() { # $1=IM $2=axtel|cliente $3=contacto exacto del catálogo $4=tel
   sm_frame X101 >/dev/null; echo "contacto=$(sm_val X101) correo=$(sm_val X103)"
   # responsabilidad → trayectoria → elemento (→ problemática automática)
   local RESP ELEM CAUSA_AXTEL SOLUCION
-  if [ "$CRIT" = "cliente" ]; then RESP="Cliente"; ELEM="Zoom - Incompatibilidad"; CAUSA_AXTEL="N/A Falla imputable a cliente"; SOLUCION="Aclaración: explicación de funcionalidades/alcance";
-  else RESP="Axtel"; ELEM="Zoom - Error humano"; CAUSA_AXTEL="Error Humano"; SOLUCION="Rediseño / Ajuste configuración necesaria"; fi
+  if [ "$CRIT" = "cliente" ]; then RESP="Cliente"; ELEM="$SM_ELEMENTO_CLIENTE"; CAUSA_AXTEL="$SM_CAUSA_AXTEL_CLIENTE"; SOLUCION="$SM_SOLUCION_CLIENTE";
+  else RESP="Axtel"; ELEM="$SM_ELEMENTO_AXTEL"; CAUSA_AXTEL="$SM_CAUSA_AXTEL_AXTEL"; SOLUCION="$SM_SOLUCION_AXTEL"; fi
   [ -n "$SOL_OVERRIDE" ] && SOLUCION="$SOL_OVERRIDE"
   sm_frame X33 >/dev/null; B scroll-into-view --selector "#X33" >/dev/null; B click --selector "#X33FillButton" >/dev/null
   _clic_fila "$RESP" || return 1
-  _clic_fila "Colaboración" || return 1
-  if ! _clic_fila "$ELEM" | grep -q "fila ->"; then _pagina_siguiente; _clic_fila "$ELEM" || return 1; fi
+  _clic_fila_paginas "$SM_TRAYECTORIA" || return 1
+  _clic_fila_paginas "$ELEM" || return 1
   sleep 2
-  sm_frame X51 >/dev/null; sm_buscar2 X51 "Incompatibilidad" || return 1
+  sm_frame X51 >/dev/null; sm_buscar2 X51 "$SM_CAUSA_RAIZ" || return 1
   sm_frame X11 >/dev/null
   sm_combo2 X11 "SI"; sm_combo2 X27 "Resuelto satisfactoriamente"; sm_combo2 X15 "Permanente"; sm_combo2 X79 "Sin desvío"
   sm_combo2 X53 "$SOLUCION"; sm_combo2 X62 "$CAUSA_AXTEL"
@@ -125,7 +145,7 @@ im_resolver() { # $1=IM $2=axtel|cliente $3=contacto exacto del catálogo $4=tel
     sm_frame X11 >/dev/null
     local par id txt v
     for par in "X11|SI" "X27|Resuelto satisfactoriamente" "X15|Permanente" "X79|Sin desvío" "X53|$SOLUCION" "X62|$CAUSA_AXTEL"; do id=${par%%|*}; txt=${par#*|}; v=$(sm_val $id | tr -d '"'); [ "$v" = "$txt" ] || sm_combo2 $id "$txt"; done
-    [ -z "$(sm_val X51 | tr -d '"')" ] && sm_buscar2 X51 "Incompatibilidad"
+    [ -z "$(sm_val X51 | tr -d '"')" ] && sm_buscar2 X51 "$SM_CAUSA_RAIZ"
     [ "$(B eval --script '(() => document.getElementById("X55").value.length)()')" = "0" ] && sm_texto X55 $CAP/$IM-comentarios.txt
     [ -z "$(sm_val X103 | tr -d '"')" ] && { B fill --selector "#X103" --text "$MAIL" >/dev/null; B press Tab >/dev/null; }
     [ -z "$(sm_val X105 | tr -d '"')" ] && { B fill --selector "#X105" --text "$TEL" >/dev/null; B press Tab >/dev/null; }
@@ -177,9 +197,9 @@ rf_actividades() {
   local fr=$(sm_iframe_con X46); B frame selector --selector "#$fr" >/dev/null
   local tabid=$(B eval --script '(() => { const a=[...document.querySelectorAll("a.notebookTab, a.notebookTabSelected")].find(x=>x.innerText.trim()==="Actividades"); return a?a.id:""; })()' | tr -d '"')
   B scroll-into-view --selector "#$tabid" >/dev/null; B click --selector "#$tabid" >/dev/null; sleep 2
-  echo "== Comunicación con Cliente"; _rf_actividad "Comunicación con Cliente" $CAP/$RF-cliente.txt "$HOY 19:00:00" || return 1
+  echo "== Comunicación con Cliente"; _rf_actividad "Comunicación con Cliente" $CAP/$RF-cliente.txt "$HOY $SM_HORA_PROX" || return 1
   echo "== Log Técnico"; _rf_actividad "Log Técnico" $CAP/$RF-log.txt || return 1
-  echo "== Validación y Cierre"; _rf_actividad "Comunicación de Validación y Cierre" $CAP/$RF-cierre.txt "$HOY 19:00:00" || return 1
+  echo "== Validación y Cierre"; _rf_actividad "Comunicación de Validación y Cierre" $CAP/$RF-cierre.txt "$HOY $SM_HORA_PROX" || return 1
   fr=$(sm_iframe_con X243); B frame selector --selector "#$fr" >/dev/null
   echo "== historial"; B eval --script '(() => document.getElementById("X243").value.split("\n").filter(l=>/^\d{2}\/\d{2}\/\d{4}/.test(l)).slice(0,4).join("\n"))()'
   echo "== errores navegador"; B errors list 2>&1 | tail -2
