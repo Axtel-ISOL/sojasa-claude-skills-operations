@@ -267,6 +267,9 @@ y verificar antes de Aceptar. `focus-webview` falla a veces con "Focus did not m
   cambia, repetir con eventos de ratón (`mousedown`/`mouseup`/`click`) sobre el enlace.
 - Si el SM queda en "Cargando…" sin pestañas (pasó tras suspender la Mac), el servidor sí responde: abrir el SM en una
   pestaña nueva de cmux (`cmux browser open <url>`) carga la sesión limpia sin pedir credenciales.
+- **La cola deja de abrir tickets (08/12/2026):** después de cerrar 6 RF seguidos, ningún clic en la cola abría el ticket
+  (ni con eventos de ratón ni esperando 90 s), sin aviso en pantalla y sin pestañas de tickets abiertas. Se resolvió igual:
+  `cmux browser open https://smportal.axtel.mx/sm/index.do?lang=es` (pestaña nueva, misma sesión) y seguir ahí.
 
 ## Los RF: diferencias con los IM
 
